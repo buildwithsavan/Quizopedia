@@ -91,11 +91,17 @@ class StudentAdmin(admin.ModelAdmin):
 class SubjectAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'description')
 
+class OptionInline(admin.TabularInline):
+    model = Option
+    extra = 4
+    min_num = 4
+    fields = ('option_text', 'is_answer')
 
 @admin.register(Question)
 class QuestionAdmin(admin.ModelAdmin):
     list_display = ('id', 'subject', 'question_text')
     list_filter = ('subject',)
+    inlines = [OptionInline]
 
 
 @admin.register(Option)
