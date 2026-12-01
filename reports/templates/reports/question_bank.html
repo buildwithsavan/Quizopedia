@@ -886,7 +886,7 @@
                                 </td>
                                 <td>
                                     <div class="options-list">
-                                        {% for opt in q.option_set.all %}
+                                        {% for opt in q.options.all %}
                                             <div class="opt-row {% if opt.is_answer %}is-correct{% endif %}">
                                                 <span>{{ opt.option_text }}</span>
                                                 {% if opt.is_answer %}

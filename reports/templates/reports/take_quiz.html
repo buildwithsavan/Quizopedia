@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quizopedia | {{ subject.name }} Quiz</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <style>
+        body {
+            font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+            background: #f8fafc;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .quiz-navbar {
+            background-color: #ffffff;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 14px 36px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .brand-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            text-decoration: none;
+            color: #0f172a;
+        }
+
+        .brand-icon-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #4f46e5, #6366f1);
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+        .brand-title {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: -0.4px;
+            margin: 0;
+        }
+
+        .quiz-container {
+            max-width: 860px;
+            width: 100%;
+            margin: 32px auto 60px;
+            padding: 0 20px;
+        }
+
+        .quiz-header-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 24px 28px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+        }
+
+        .progress-thin {
+            height: 8px;
+            border-radius: 4px;
+            background-color: #e2e8f0;
+        }
+
+        .progress-thin .progress-bar {
+            background-color: #4f46e5 !important;
+            transition: width 0.25s ease;
+        }
+
+        .question-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 24px 28px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .question-card.unanswered-error {
+            border-color: #ef4444;
+            box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.12);
+        }
+
+        .question-label {
+            font-size: 13px;
+            font-weight: 700;
+            color: #4f46e5;
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .question-title {
+            font-size: 17px;
+            font-weight: 600;
+            color: #0f172a;
+            margin-bottom: 18px;
+            line-height: 1.5;
+        }
+
+        .option-label {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 13px 16px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            background: #ffffff;
+            font-size: 14.5px;
+            color: #334155;
+        }
+
+        .option-label:hover {
+            border-color: #a5b4fc;
+            background: #fafbff;
+        }
+
+        .option-label.selected {
+            border-color: #4f46e5;
+            background: #eef2ff;
+            color: #1e1b4b;
+            font-weight: 600;
+        }
+
+        .option-radio {
+            width: 18px;
+            height: 18px;
+            accent-color: #4f46e5;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        .btn-submit-quiz {
+            background: #4f46e5;
+            color: #ffffff;
+            border: none;
+            padding: 12px 32px;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 15px;
+            transition: background 0.15s;
+        }
+
+        .btn-submit-quiz:hover {
+            background: #4338ca;
+            color: #ffffff;
+        }
+
+        @media (max-width: 768px) {
+            .quiz-navbar {
+                padding: 12px 16px;
+            }
+            .question-card, .quiz-header-card {
+                padding: 18px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <header class="quiz-navbar">
+        <a href="{% url 'home' %}" class="brand-link">
+            <div class="brand-icon-box">Q</div>
+            <h1 class="brand-title">Quizopedia</h1>
+        </a>
+
+        <div class="d-flex align-items-center gap-3">
+            <span class="text-muted small d-none d-sm-inline">
+                Student: <strong class="text-dark">{{ student.name }}</strong>
+            </span>
+            <a href="{% url 'home' %}" class="btn btn-outline-secondary btn-sm">
+                Exit to Home
+            </a>
+        </div>
+    </header>
+
+    <main class="quiz-container">
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert {% if message.tags == 'error' %}alert-danger{% elif message.tags == 'warning' %}alert-warning{% else %}alert-info{% endif %} mb-4">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <div id="validationAlert" class="alert alert-danger d-none mb-4" role="alert"></div>
+
+        <div class="quiz-header-card">
+            <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 mb-3">
+                <h2 class="h4 fw-bold text-dark mb-0">{{ subject.name }}</h2>
+                <div class="text-muted small fw-semibold">
+                    Questions: <strong class="text-dark fs-6">{{ total_questions }}</strong>
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center justify-content-between small text-muted mb-1">
+                <span>Completion Progress</span>
+                <span id="progressCounter" class="fw-bold text-dark">0 of {{ total_questions }} answered</span>
+            </div>
+            <div class="progress progress-thin">
+                <div id="quizProgressBar" class="progress-bar" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+            </div>
+        </div>
+
+        <form method="POST" id="quizForm" novalidate>
+            {% csrf_token %}
+            <input type="hidden" name="action" value="submit_quiz">
+
+            {% for q in questions %}
+                <div class="question-card" data-question-id="{{ q.id }}" data-question-number="{{ forloop.counter }}">
+                    <div class="question-label">Question {{ forloop.counter }}</div>
+                    <div class="question-title">{{ q.question_text }}</div>
+
+                    <div class="options-group">
+                        {% for opt in q.options.all %}
+                            <label class="option-label {% if q.saved_option_id == opt.id %}selected{% endif %}">
+                                <input type="radio"
+                                       class="option-radio"
+                                       name="question_{{ q.id }}"
+                                       value="{{ opt.id }}"
+                                       data-question-id="{{ q.id }}"
+                                       {% if q.saved_option_id == opt.id %}checked{% endif %}>
+                                <span>{{ opt.option_text }}</span>
+                            </label>
+                        {% endfor %}
+                    </div>
+                </div>
+            {% endfor %}
+
+            <div class="d-flex justify-content-end mt-3">
+                <button type="submit" class="btn btn-submit-quiz">
+                    Submit Quiz
+                </button>
+            </div>
+        </form>
+    </main>
+
+    <script>
+        (function () {
+            const totalQuestions = {{ total_questions|default:0 }};
+            const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
+            const form = document.getElementById('quizForm');
+            const progressBar = document.getElementById('quizProgressBar');
+            const progressCounter = document.getElementById('progressCounter');
+            const validationAlert = document.getElementById('validationAlert');
+            const radios = document.querySelectorAll('.option-radio');
+
+            function updateProgress() {
+                const answeredNames = new Set();
+                document.querySelectorAll('.option-radio:checked').forEach(r => {
+                    answeredNames.add(r.name);
+                });
+                const answered = answeredNames.size;
+                const pct = totalQuestions > 0 ? Math.round((answered / totalQuestions) * 100) : 0;
+                progressCounter.textContent = answered + ' of ' + totalQuestions + ' answered';
+                progressBar.style.width = pct + '%';
+                progressBar.setAttribute('aria-valuenow', pct);
+            }
+
+            radios.forEach(radio => {
+                radio.addEventListener('change', function () {
+                    const card = this.closest('.question-card');
+                    card.classList.remove('unanswered-error');
+
+                    const group = this.closest('.options-group');
+                    group.querySelectorAll('.option-label').forEach(lbl => lbl.classList.remove('selected'));
+                    this.closest('.option-label').classList.add('selected');
+
+                    updateProgress();
+
+                    const body = new URLSearchParams();
+                    body.append('action', 'save_answer');
+                    body.append('question_id', this.dataset.questionId);
+                    body.append('option_id', this.value);
+
+                    fetch(window.location.href, {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRFToken': csrfToken,
+                            'Content-Type': 'application/x-www-form-urlencoded',
+                        },
+                        body: body.toString(),
+                    }).catch(() => {});
+                });
+            });
+
+            form.addEventListener('submit', function (e) {
+                const questionCards = document.querySelectorAll('.question-card');
+                const unansweredNumbers = [];
+                let firstUnansweredCard = null;
+
+                questionCards.forEach(card => {
+                    const checked = card.querySelector('.option-radio:checked');
+                    if (!checked) {
+                        card.classList.add('unanswered-error');
+                        unansweredNumbers.push('Question ' + card.dataset.questionNumber);
+                        if (!firstUnansweredCard) {
+                            firstUnansweredCard = card;
+                        }
+                    } else {
+                        card.classList.remove('unanswered-error');
+                    }
+                });
+
+                if (unansweredNumbers.length > 0) {
+                    e.preventDefault();
+                    validationAlert.textContent =
+                        'All questions are compulsory. Please answer: ' + unansweredNumbers.join(', ') + '.';
+                    validationAlert.classList.remove('d-none');
+                    firstUnansweredCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                } else {
+                    validationAlert.classList.add('d-none');
+                }
+            });
+
+            updateProgress();
+        })();
+    </script>
+</body>
+</html>

@@ -6,8 +6,10 @@ from .models import (
 
 from django.core.mail import send_mail
 from django.conf import settings
+from .models import StudentAnswer
 
 admin.site.register(Admin)
+admin.site.register(StudentAnswer)
 
 @admin.register(Student)
 class StudentAdmin(admin.ModelAdmin):

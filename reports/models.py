@@ -250,3 +250,26 @@ class TestResult(models.Model):
         student_name = self.student.name if self.student else (self.test_attempt.student.name if self.test_attempt else "Unknown")
         subject_name = self.subject.name if self.subject else (self.test_attempt.subject.name if self.test_attempt else "Unknown")
         return f"Result: {student_name} - {subject_name} ({self.score} pts / {self.percentage}%)"
+
+class StudentAnswer(models.Model):
+    test_attempt = models.ForeignKey(
+        TestAttempt,
+        on_delete=models.CASCADE,
+        related_name='student_answers'
+    )
+    question = models.ForeignKey(
+        Question,
+        on_delete=models.CASCADE
+    )
+    selected_option = models.ForeignKey(
+        Option,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        unique_together = ('test_attempt', 'question')
+
+    def __str__(self):
+        return f"{self.test_attempt} - {self.question}"

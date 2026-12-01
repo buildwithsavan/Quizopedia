@@ -42,6 +42,9 @@ urlpatterns = [
     path('profile-update/<int:update_id>/reject/', views.reject_profile_update, name='reject_profile_update'),
     path('test-history/', views.student_test_history, name='student_test_history'),
     path('test-history/<int:student_id>/', views.student_test_history, name='student_test_history_detail'),
+    path('quiz/<int:subject_id>/', views.start_quiz, name='start_quiz'),
+    path('quiz/attempt/<int:attempt_id>/', views.take_quiz, name='take_quiz'),
+    path('quiz/attempt/<int:attempt_id>/result/', views.quiz_result, name='quiz_result'),
     path('students/<int:student_id>/test-history/', views.student_test_history, name='admin_student_test_history'),
     path('test-history/attempt/<int:attempt_id>/', views.test_attempt_detail, name='test_attempt_detail'),
 ]

@@ -12,7 +12,10 @@ from django.conf import settings
 from datetime import timedelta
 import random
 import time
-from .models import Admin, Student, Question, Subject, Option, PendingProfileUpdate, StudentOTP, Contact, TestAttempt, TestResult
+from .models import (
+    Admin, Student, Question, Subject, Option, PendingProfileUpdate,
+    StudentOTP, Contact, TestAttempt, TestResult, StudentAnswer
+)
 from .forms import StudentProfileForm, ContactForm
 from django.utils import timezone
 from django.core.paginator import Paginator
@@ -254,7 +257,7 @@ def question_bank(request):
     questions = Question.objects.select_related(
         'subject'
     ).prefetch_related(
-        Prefetch('option_set', queryset=Option.objects.order_by('id'))
+        Prefetch('options', queryset=Option.objects.order_by('id'))
     )
 
     if selected_subject_id:
@@ -264,7 +267,7 @@ def question_bank(request):
         questions = questions.filter(
             Q(question_text__icontains=search_query)
             | Q(subject__name__icontains=search_query)
-            | Q(option__option_text__icontains=search_query)
+            | Q(options__option_text__icontains=search_query)
         ).distinct()
 
     questions = questions.order_by('subject__name', 'id')
@@ -294,7 +297,7 @@ def question_bank(request):
                     'text': opt.option_text,
                     'is_answer': opt.is_answer,
                 }
-                for opt in q.option_set.all()
+                for opt in q.options.all()
             ],
         }
         for q in page_obj.object_list
@@ -846,7 +849,7 @@ def edit_question(request, question_id):
 
     question = get_object_or_404(Question, pk=question_id)
     subjects = Subject.objects.all().order_by('name')
-    options = list(question.option_set.order_by('id'))
+    options = list(question.options.order_by('id'))
 
     if request.method == 'POST':
         subject_id = request.POST.get('subject', '').strip()
@@ -1734,3 +1737,211 @@ def test_attempt_detail(request, attempt_id):
         'is_completed': attempt.is_completed,
     })
 
+
+@login_required
+def start_quiz(request, subject_id):
+
+    subject = get_object_or_404(Subject, pk=subject_id)
+
+    student = getattr(request.user, 'student_profile', None)
+
+    if not student:
+        messages.error(request, "Student profile not found. Please contact the administrator.")
+        return redirect('home')
+
+    questions = Question.objects.filter(subject=subject).order_by('id')
+
+    total_questions = questions.count()
+
+    if total_questions == 0:
+        messages.warning(request,"No questions are available for this subject.")
+        return redirect('home')
+
+    attempt = TestAttempt.objects.create(student=student,subject=subject,total_questions=total_questions)
+    return redirect('take_quiz', attempt_id=attempt.id)
+
+@login_required
+def take_quiz(request, attempt_id):
+    attempt = get_object_or_404(
+        TestAttempt.objects.select_related('subject', 'student'),
+        pk=attempt_id
+    )
+
+    student = getattr(request.user, 'student_profile', None)
+    if not student or attempt.student_id != student.id:
+        messages.error(request, "You do not have permission to access this quiz attempt.")
+        return redirect('home')
+
+    if attempt.is_completed or hasattr(attempt, 'result'):
+        return redirect('quiz_result', attempt_id=attempt.id)
+
+    questions = list(
+        Question.objects.filter(subject=attempt.subject)
+        .prefetch_related(Prefetch('options', queryset=Option.objects.order_by('id')))
+        .order_by('id')
+    )
+
+    if request.method == 'POST':
+        action = request.POST.get('action', 'submit_quiz')
+
+        if action == 'save_answer':
+            q_id = request.POST.get('question_id')
+            opt_id = request.POST.get('option_id')
+            question = get_object_or_404(Question, pk=q_id, subject=attempt.subject)
+            selected_option = None
+            if opt_id:
+                selected_option = Option.objects.filter(pk=opt_id, question=question).first()
+
+            StudentAnswer.objects.update_or_create(
+                test_attempt=attempt,
+                question=question,
+                defaults={'selected_option': selected_option},
+            )
+            return JsonResponse({
+                'status': 'ok',
+                'question_id': question.id,
+                'selected_option_id': selected_option.id if selected_option else None,
+            })
+
+        missing_questions = []
+        parsed_answers = {}
+        for idx, question in enumerate(questions, start=1):
+            raw_opt_id = request.POST.get(f'question_{question.id}')
+            selected_option = None
+            if raw_opt_id and str(raw_opt_id).isdigit():
+                selected_option = Option.objects.filter(
+                    pk=int(raw_opt_id),
+                    question=question
+                ).first()
+
+            if selected_option is None:
+                missing_questions.append(idx)
+            else:
+                parsed_answers[question.id] = selected_option
+                StudentAnswer.objects.update_or_create(
+                    test_attempt=attempt,
+                    question=question,
+                    defaults={'selected_option': selected_option},
+                )
+
+        if missing_questions:
+            remaining_str = ', '.join(f'Question {n}' for n in missing_questions)
+            messages.error(
+                request,
+                f"All questions are compulsory. Please answer: {remaining_str}."
+            )
+            return redirect('take_quiz', attempt_id=attempt.id)
+
+        with transaction.atomic():
+            locked_attempt = TestAttempt.objects.select_for_update().get(pk=attempt.id)
+            if locked_attempt.is_completed or hasattr(locked_attempt, 'result'):
+                return redirect('quiz_result', attempt_id=locked_attempt.id)
+
+            correct_answers = 0
+            total_questions = len(questions)
+
+            for question in questions:
+                selected_option = parsed_answers[question.id]
+                StudentAnswer.objects.update_or_create(
+                    test_attempt=locked_attempt,
+                    question=question,
+                    defaults={'selected_option': selected_option},
+                )
+
+                if selected_option and selected_option.is_answer:
+                    correct_answers += 1
+
+            wrong_answers = max(total_questions - correct_answers, 0)
+            score = float(correct_answers)
+            percentage = round((correct_answers / total_questions) * 100, 2) if total_questions > 0 else 0.0
+            passed = percentage >= 50.0
+
+            locked_attempt.end_time = timezone.now()
+            locked_attempt.is_completed = True
+            locked_attempt.status = 'completed'
+            locked_attempt.total_questions = total_questions
+            locked_attempt.score = score
+            locked_attempt.save()
+
+            TestResult.objects.update_or_create(
+                test_attempt=locked_attempt,
+                defaults={
+                    'student': student,
+                    'subject': locked_attempt.subject,
+                    'total_questions': total_questions,
+                    'correct_answers': correct_answers,
+                    'wrong_answers': wrong_answers,
+                    'score': score,
+                    'percentage': percentage,
+                    'passed': passed,
+                },
+            )
+
+        messages.success(request, f"Quiz submitted! You scored {score} out of {total_questions} ({percentage}%).")
+        return redirect('quiz_result', attempt_id=attempt.id)
+
+    saved_answers = {
+        ans.question_id: ans.selected_option_id
+        for ans in StudentAnswer.objects.filter(test_attempt=attempt)
+    }
+    for q in questions:
+        q.saved_option_id = saved_answers.get(q.id)
+
+    return render(request, 'reports/take_quiz.html', {
+        'attempt': attempt,
+        'subject': attempt.subject,
+        'student': student,
+        'questions': questions,
+        'total_questions': len(questions),
+        'saved_answers': saved_answers,
+    })
+
+@login_required
+def quiz_result(request, attempt_id):
+    attempt = get_object_or_404(
+        TestAttempt.objects.select_related('subject', 'student', 'result'),
+        pk=attempt_id
+    )
+
+    if not request.user.is_staff:
+        student = getattr(request.user, 'student_profile', None)
+        if not student or attempt.student_id != student.id:
+            messages.error(request, "You do not have permission to view this quiz result.")
+            return redirect('home')
+
+    if not attempt.is_completed:
+        return redirect('take_quiz', attempt_id=attempt.id)
+
+    result = getattr(attempt, 'result', None)
+    answers_map = {
+        ans.question_id: ans
+        for ans in StudentAnswer.objects.filter(test_attempt=attempt).select_related('selected_option', 'question')
+    }
+    questions = (
+        Question.objects.filter(subject=attempt.subject)
+        .prefetch_related(Prefetch('options', queryset=Option.objects.order_by('id')))
+        .order_by('id')
+    )
+
+    question_review = []
+    for index, q in enumerate(questions, start=1):
+        ans = answers_map.get(q.id)
+        selected_option = ans.selected_option if ans else None
+        correct_option = next((opt for opt in q.options.all() if opt.is_answer), None)
+        is_correct = bool(selected_option and selected_option.is_answer)
+        question_review.append({
+            'number': index,
+            'question': q,
+            'options': list(q.options.all()),
+            'selected_option': selected_option,
+            'correct_option': correct_option,
+            'is_correct': is_correct,
+        })
+
+    return render(request, 'reports/quiz_result.html', {
+        'attempt': attempt,
+        'result': result,
+        'subject': attempt.subject,
+        'student': attempt.student,
+        'question_review': question_review,
+    })
