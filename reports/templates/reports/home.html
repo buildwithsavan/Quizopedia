@@ -415,6 +415,7 @@
                 {% endif %}
                 <a href="{% url 'logout' %}" class="nav-btn nav-btn-logout">Log Out</a>
             {% else %}
+                <a href="{% url 'contact_us' %}" class="nav-link">Contact Us</a>
                 <a href="{% url 'login' %}" class="nav-btn">Login</a>
             {% endif %}
         </nav>
@@ -477,9 +478,21 @@
                             {{ subject.question_count }} Question{{ subject.question_count|pluralize }}
                         </span>
                         {% if subject.question_count > 0 %}
-                            <a href="{% url 'start_quiz' subject.id %}" class="subject-btn">
-                                Start Quiz &rarr;
-                            </a>
+                            {% if user.is_authenticated %}
+                                {% if user.is_staff %}
+                                    <span class="subject-btn" style="opacity: 0.55; cursor: not-allowed;">
+                                        Student Access Only
+                                    </span>
+                                {% else %}
+                                    <a href="{% url 'start_quiz' subject.id %}" class="subject-btn">
+                                        Start Quiz &rarr;
+                                    </a>
+                                {% endif %}
+                            {% else %}
+                                <a href="{% url 'login' %}?next={% url 'start_quiz' subject.id %}" class="subject-btn">
+                                    Start Quiz &rarr;
+                                </a>
+                            {% endif %}
                         {% else %}
                             <span class="subject-btn" style="opacity: 0.5; cursor: not-allowed;">
                                 No Questions Available
@@ -504,7 +517,7 @@
                     <a href="{% url 'admin_login' %}" class="footer-admin-link">Admin Login</a>
                 {% endif %}
                 <span class="footer-dot">&middot;</span>
-                {% if user.is_authenticated and not user.is_staff %}
+                {% if not user.is_authenticated or not user.is_staff %}
                     <a href="{% url 'contact_us' %}" class="footer-admin-link">Contact Us</a>
                     <span class="footer-dot">&middot;</span>
                 {% endif %}

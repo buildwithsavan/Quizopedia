@@ -8,6 +8,8 @@ from django.db.models import Count, Prefetch
 from django.db import transaction
 from django.contrib import messages
 from django.core.mail import send_mail
+from django.core.validators import validate_email
+from django.core.exceptions import ValidationError
 from django.conf import settings
 from datetime import timedelta
 import random
@@ -1496,45 +1498,71 @@ def delete_question(request, question_id):
         return redirect(next_url)
     return redirect('question_bank')
 
-@login_required
 def contact_us(request):
-    if request.user.is_staff:
+    if request.user.is_authenticated and request.user.is_staff:
         return redirect('dashboard')
 
-    student = getattr(request.user, 'student_profile', None)
-    if not student:
-        student, _ = Student.objects.get_or_create(
-            user=request.user,
-            defaults={
-                'name': request.user.get_full_name() or request.user.username,
-                'email': request.user.email or '',
-                'phone': '',
-                'approval_status': 'approved',
-            }
+    is_authenticated_student = request.user.is_authenticated
+    student = None
+    sender_name = ''
+    sender_email = ''
+
+    if is_authenticated_student:
+        student = getattr(request.user, 'student_profile', None)
+        if not student:
+            student, _ = Student.objects.get_or_create(
+                user=request.user,
+                defaults={
+                    'name': request.user.get_full_name() or request.user.username,
+                    'email': request.user.email or '',
+                    'phone': '',
+                    'approval_status': 'approved',
+                }
+            )
+
+        sender_name = (
+            (student.name if student and student.name else '')
+            or request.user.get_full_name()
+            or request.user.username
+        )
+        sender_email = (
+            (student.email if student and student.email else '')
+            or request.user.email
+            or ''
         )
 
-    sender_name = (
-        (student.name if student and student.name else '')
-        or request.user.get_full_name()
-        or request.user.username
-    )
-    sender_email = (
-        (student.email if student and student.email else '')
-        or request.user.email
-        or ''
-    )
-
     if request.method == 'POST':
+        if is_authenticated_student:
+            submit_name = sender_name
+            submit_email = sender_email
+        else:
+            submit_name = request.POST.get('name', '').strip()
+            submit_email = request.POST.get('email', '').strip()
+
         subject = request.POST.get('subject', '').strip()
         message_text = request.POST.get('message', '').strip()
 
+        errors = []
+        if not submit_name:
+            errors.append('Please enter your name.')
+        if not submit_email:
+            errors.append('Please enter your email address.')
+        else:
+            try:
+                validate_email(submit_email)
+            except ValidationError:
+                errors.append('Please enter a valid email address.')
         if not subject or not message_text:
-            messages.error(request, 'Please enter both a subject and a message.')
+            errors.append('Please enter both a subject and a message.')
+
+        if errors:
+            for err in errors:
+                messages.error(request, err)
         else:
             contact = Contact.objects.create(
-                sender=request.user,
-                name=sender_name,
-                email=sender_email,
+                sender=request.user if is_authenticated_student else None,
+                name=submit_name,
+                email=submit_email,
                 subject=subject,
                 message=message_text,
             )
@@ -1738,15 +1766,30 @@ def test_attempt_detail(request, attempt_id):
     })
 
 
+def _get_authorized_student(user):
+    if not user.is_authenticated or user.is_staff:
+        return None
+    student = getattr(user, 'student_profile', None)
+    if not student or student.approval_status != 'approved':
+        return None
+    return student
+
+
 @login_required
 def start_quiz(request, subject_id):
-
     subject = get_object_or_404(Subject, pk=subject_id)
 
-    student = getattr(request.user, 'student_profile', None)
+    if request.user.is_staff:
+        messages.error(request, "Administrators cannot take student quizzes.")
+        return redirect('home')
 
+    student = getattr(request.user, 'student_profile', None)
     if not student:
-        messages.error(request, "Student profile not found. Please contact the administrator.")
+        messages.error(request, "Quiz access is restricted to authorized students only.")
+        return redirect('home')
+
+    if student.approval_status != 'approved':
+        messages.error(request, "Your student account is awaiting approval. You cannot take quizzes yet.")
         return redirect('home')
 
     questions = Question.objects.filter(subject=subject).order_by('id')
@@ -1767,7 +1810,7 @@ def take_quiz(request, attempt_id):
         pk=attempt_id
     )
 
-    student = getattr(request.user, 'student_profile', None)
+    student = _get_authorized_student(request.user)
     if not student or attempt.student_id != student.id:
         messages.error(request, "You do not have permission to access this quiz attempt.")
         return redirect('home')
@@ -1904,7 +1947,7 @@ def quiz_result(request, attempt_id):
     )
 
     if not request.user.is_staff:
-        student = getattr(request.user, 'student_profile', None)
+        student = _get_authorized_student(request.user)
         if not student or attempt.student_id != student.id:
             messages.error(request, "You do not have permission to view this quiz result.")
             return redirect('home')

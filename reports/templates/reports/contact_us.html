@@ -237,11 +237,15 @@
         </a>
 
         <nav class="nav-links">
+            <a href="{% url 'home' %}" class="nav-link">Home</a>
             {% if user.is_authenticated %}
-                <a href="{% url 'home' %}" class="nav-link">Home</a>
+                <a href="{% url 'student_test_history' %}" class="nav-link">Test History</a>
                 <a href="{% url 'profile' %}" class="nav-link">My Profile</a>
                 <a href="{% url 'contact_us' %}" class="nav-link" style="color: #4f46e5; font-weight: 700;">Contact Us</a>
                 <a href="{% url 'logout' %}" class="nav-link" style="color: #ef4444;">Log Out</a>
+            {% else %}
+                <a href="{% url 'contact_us' %}" class="nav-link" style="color: #4f46e5; font-weight: 700;">Contact Us</a>
+                <a href="{% url 'login' %}" class="nav-link" style="background: #4f46e5; color: #ffffff;">Login</a>
             {% endif %}
         </nav>
     </header>
@@ -265,29 +269,53 @@
             <form method="post">
                 {% csrf_token %}
 
-                <label for="name">Your Name</label>
-                <input
-                    type="text"
-                    id="name"
-                    name="name"
-                    value="{{ sender_name }}"
-                    readonly
-                    class="readonly-field"
-                    title="Automatically captured from your student account"
-                >
-                <span class="field-hint">Automatically captured from your student account</span>
+                {% if user.is_authenticated %}
+                    <label for="name">Your Name</label>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        value="{{ sender_name }}"
+                        readonly
+                        class="readonly-field"
+                        title="Automatically captured from your student account"
+                    >
+                    <span class="field-hint">Automatically captured from your student account</span>
 
-                <label for="email">Your Email</label>
-                <input
-                    type="email"
-                    id="email"
-                    name="email"
-                    value="{{ sender_email }}"
-                    readonly
-                    class="readonly-field"
-                    title="Automatically captured from your student account"
-                >
-                <span class="field-hint">Automatically captured from your student account</span>
+                    <label for="email">Your Email</label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        value="{{ sender_email }}"
+                        readonly
+                        class="readonly-field"
+                        title="Automatically captured from your student account"
+                    >
+                    <span class="field-hint">Automatically captured from your student account</span>
+                {% else %}
+                    <label for="name">Your Name <span class="required-star">*</span></label>
+                    <input
+                        type="text"
+                        id="name"
+                        name="name"
+                        maxlength="100"
+                        required
+                        value="{{ request.POST.name|default:'' }}"
+                        placeholder="Enter your full name"
+                    >
+
+                    <label for="email">Your Email <span class="required-star">*</span></label>
+                    <input
+                        type="email"
+                        id="email"
+                        name="email"
+                        maxlength="254"
+                        required
+                        value="{{ request.POST.email|default:'' }}"
+                        placeholder="Enter your email address"
+                    >
+                {% endif %}
 
                 <label for="subject">Subject <span class="required-star">*</span></label>
                 <input
@@ -322,7 +350,7 @@
                     <a href="{% url 'admin_login' %}" class="footer-admin-link">Admin Login</a>
                 {% endif %}
                 <span class="footer-dot">&middot;</span>
-                {% if user.is_authenticated and not user.is_staff %}
+                {% if not user.is_authenticated or not user.is_staff %}
                     <a href="{% url 'contact_us' %}" class="footer-admin-link">Contact Us</a>
                     <span class="footer-dot">&middot;</span>
                 {% endif %}
