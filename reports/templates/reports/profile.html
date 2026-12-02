@@ -781,6 +781,7 @@
     </style>
 </head>
 <body class="{% if profile_type != 'Student' %}admin-layout{% endif %}">
+    {% include 'reports/includes/_page_loader.html' %}
 
     {% if profile_type != 'Student' %}
         {% include 'reports/includes/admin_sidebar.html' with active_page='profile' %}

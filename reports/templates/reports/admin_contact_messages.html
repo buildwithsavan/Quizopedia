@@ -420,6 +420,7 @@
 </head>
 
 <body>
+    {% include 'reports/includes/_page_loader.html' %}
 
     {% if page_mode == 'feedback' %}
         {% include 'reports/includes/admin_sidebar.html' with active_page='feedback' %}

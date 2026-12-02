@@ -1,0 +1,131 @@
+{% load static %}
+<div id="quizopediaGlobalLoader" class="quizopedia-global-loader" aria-live="polite" aria-busy="true">
+    <div class="quizopedia-loader-content">
+        <img src="{% static 'reports/images/quizopedia-loader-logo.jpg' %}"
+             alt="Quizopedia Logo"
+             class="quizopedia-loader-logo-img">
+
+        <p class="quizopedia-loader-subtitle">Academic Quiz &amp; Assessment Platform</p>
+
+        <img src="{% static 'reports/images/quizopedia-spinner.gif' %}"
+             alt="Loading..."
+             class="quizopedia-loader-spinner-gif">
+
+        <div class="quizopedia-loader-status-hint">Loading</div>
+    </div>
+</div>
+
+<style>
+.quizopedia-global-loader {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    background: #f6f7f1;
+    z-index: 99999999;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.35s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.35s ease;
+}
+
+.quizopedia-global-loader.loader-hidden {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    pointer-events: none !important;
+}
+
+.quizopedia-loader-content {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    max-width: 480px;
+    animation: quizopediaLoaderFade 0.35s ease-out;
+}
+
+@keyframes quizopediaLoaderFade {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.quizopedia-loader-logo-img {
+    height: 185px;
+    width: auto;
+    max-width: 300px;
+    object-fit: contain;
+    margin-bottom: 0.9rem;
+    display: block;
+}
+
+.quizopedia-loader-subtitle {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #4f46e5;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+    margin: 0 0 1.4rem 0;
+}
+
+.quizopedia-loader-spinner-gif {
+    width: 44px;
+    height: 44px;
+    object-fit: contain;
+    display: block;
+    margin: 0 auto 0.75rem auto;
+}
+
+.quizopedia-loader-status-hint {
+    font-family: "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    font-size: 0.78rem;
+    color: #64748b;
+    font-weight: 500;
+    letter-spacing: 0.35px;
+}
+
+@media print {
+    .quizopedia-global-loader {
+        display: none !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+    }
+}
+</style>
+
+<script>
+(function() {
+    var loader = document.getElementById('quizopediaGlobalLoader');
+    if (!loader) return;
+
+    function dismissQuizopediaLoader() {
+        if (!loader.classList.contains('loader-hidden')) {
+            loader.classList.add('loader-hidden');
+            loader.setAttribute('aria-busy', 'false');
+            setTimeout(function() {
+                if (loader && loader.parentNode) {
+                    loader.style.display = 'none';
+                    loader.style.pointerEvents = 'none';
+                }
+            }, 380);
+        }
+    }
+
+    var dismissTimer = setTimeout(dismissQuizopediaLoader, 500);
+
+    window.addEventListener('pageshow', function(event) {
+        if (event.persisted) {
+            clearTimeout(dismissTimer);
+            loader.style.display = 'flex';
+            loader.style.pointerEvents = 'auto';
+            loader.classList.remove('loader-hidden');
+            loader.setAttribute('aria-busy', 'true');
+            dismissTimer = setTimeout(dismissQuizopediaLoader, 500);
+        }
+    });
+})();
+</script>

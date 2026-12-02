@@ -296,6 +296,7 @@
     </style>
 </head>
 <body>
+    {% include 'reports/includes/_page_loader.html' %}
 
     {% if is_admin_view %}
         {% include 'reports/includes/admin_sidebar.html' with active_page='test_history' %}
