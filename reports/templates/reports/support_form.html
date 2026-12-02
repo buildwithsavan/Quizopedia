@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ page_title }} | Quizopedia</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: #ffffff;
+            color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .page-banner {
+            background: #f8fafc;
+            border-bottom: 1px solid #e2e8f0;
+            padding: 44px 24px 36px;
+        }
+
+        .page-banner-inner {
+            max-width: 760px;
+            margin: 0 auto;
+        }
+
+        .page-breadcrumb {
+            font-size: 13px;
+            color: #64748b;
+            margin-bottom: 14px;
+        }
+
+        .page-breadcrumb a {
+            color: #4f46e5;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .page-breadcrumb a:hover {
+            text-decoration: underline;
+        }
+
+        .page-banner h1 {
+            font-size: 32px;
+            font-weight: 800;
+            color: #0f172a;
+            letter-spacing: -0.6px;
+            margin-bottom: 10px;
+        }
+
+        .page-subtitle {
+            font-size: 16px;
+            color: #475569;
+            line-height: 1.65;
+        }
+
+        .form-main {
+            max-width: 760px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 36px 24px 68px;
+            flex: 1;
+        }
+
+        .form-grid-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+
+        label {
+            display: block;
+            margin: 18px 0 8px;
+            font-weight: 600;
+            font-size: 14px;
+            color: #0f172a;
+        }
+
+        input, textarea {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font: inherit;
+            font-size: 14.5px;
+            color: #1e293b;
+            background: #ffffff;
+        }
+
+        input:focus, textarea:focus {
+            outline: none;
+            border-color: #4f46e5;
+        }
+
+        textarea {
+            min-height: 160px;
+            resize: vertical;
+        }
+
+        button {
+            margin-top: 24px;
+            padding: 12px 26px;
+            background: #4f46e5;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        button:hover {
+            background: #4338ca;
+        }
+
+        .readonly-field {
+            background-color: #f8fafc;
+            color: #475569;
+            cursor: not-allowed;
+            border-color: #e2e8f0;
+        }
+
+        .field-hint {
+            display: block;
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 4px;
+        }
+
+        .required-star {
+            color: #ef4444;
+        }
+
+        .messages {
+            padding: 0;
+            list-style: none;
+            margin-bottom: 18px;
+        }
+
+        .messages li {
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+
+        .messages li.success {
+            background: #dcfce7;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        .messages li.error {
+            background: #fee2e2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        @media (max-width: 640px) {
+            .page-banner {
+                padding: 32px 16px 28px;
+            }
+            .form-main {
+                padding: 28px 16px 48px;
+            }
+            .form-grid-row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    {% include 'reports/includes/site_navbar.html' %}
+
+    <div class="page-banner">
+        <div class="page-banner-inner">
+            <div class="page-breadcrumb">
+                <a href="{% url 'home' %}">Home</a> &nbsp;/&nbsp; <span>{{ page_title }}</span>
+            </div>
+            <h1>{{ page_title }}</h1>
+            <p class="page-subtitle">{{ page_subtitle }}</p>
+        </div>
+    </div>
+
+    <main class="form-main">
+        {% if messages %}
+            <ul class="messages">
+                {% for message in messages %}
+                    <li class="{{ message.tags }}">{{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <form method="post">
+            {% csrf_token %}
+
+            <div class="form-grid-row">
+                <div>
+                    {% if user.is_authenticated %}
+                        <label for="name">Your Name</label>
+                        <input type="text" id="name" name="name" value="{{ sender_name }}" readonly class="readonly-field">
+                        <span class="field-hint">Automatically captured from your student account</span>
+                    {% else %}
+                        <label for="name">Your Name <span class="required-star">*</span></label>
+                        <input type="text" id="name" name="name" maxlength="100" required value="{{ request.POST.name|default:'' }}" placeholder="Enter your full name">
+                    {% endif %}
+                </div>
+
+                <div>
+                    {% if user.is_authenticated %}
+                        <label for="email">Your Email</label>
+                        <input type="email" id="email" name="email" value="{{ sender_email }}" readonly class="readonly-field">
+                        <span class="field-hint">Automatically captured from your student account</span>
+                    {% else %}
+                        <label for="email">Your Email <span class="required-star">*</span></label>
+                        <input type="email" id="email" name="email" maxlength="254" required value="{{ request.POST.email|default:'' }}" placeholder="Enter your email address">
+                    {% endif %}
+                </div>
+            </div>
+
+            <label for="subject">{{ subject_label }} <span class="required-star">*</span></label>
+            <input type="text" id="subject" name="subject" maxlength="180" required value="{{ request.POST.subject|default:'' }}" placeholder="{{ subject_placeholder }}">
+
+            <label for="message">{{ message_label }} <span class="required-star">*</span></label>
+            <textarea id="message" name="message" required placeholder="{{ message_placeholder }}">{{ request.POST.message|default:'' }}</textarea>
+
+            <button type="submit">{{ submit_label }}</button>
+        </form>
+    </main>
+
+    {% include 'reports/includes/site_footer.html' %}
+
+</body>
+</html>

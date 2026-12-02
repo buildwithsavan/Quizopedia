@@ -125,26 +125,16 @@
             color: #1e293b;
         }
 
-        .badge-status {
-            display: inline-block;
-            padding: 3px 10px;
-            border-radius: 12px;
-            font-size: 11.5px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.4px;
+        .status-text-pending {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #b45309;
         }
 
-        .badge-pending {
-            background: #fef3c7;
-            color: #92400e;
-            border: 1px solid #fde68a;
-        }
-
-        .badge-replied {
-            background: #dcfce7;
+        .status-text-replied {
+            font-size: 13.5px;
+            font-weight: 600;
             color: #166534;
-            border: 1px solid #bbf7d0;
         }
 
         .content-label {
@@ -242,12 +232,15 @@
         }
 
         .btn-send-reply {
-            padding: 12px 24px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 18px;
             background: #4f46e5;
             color: #ffffff;
             border: none;
             border-radius: 8px;
-            font-size: 14.5px;
+            font-size: 13.5px;
             font-weight: 600;
             cursor: pointer;
             transition: background 0.15s;
@@ -273,14 +266,24 @@
 
 <body>
 
-    {% include 'reports/includes/admin_sidebar.html' with active_page='contact_messages' %}
+    {% if page_mode == 'feedback' %}
+        {% include 'reports/includes/admin_sidebar.html' with active_page='feedback' %}
+    {% else %}
+        {% include 'reports/includes/admin_sidebar.html' with active_page='contact_messages' %}
+    {% endif %}
 
     <main class="admin-main">
         <div class="main-container">
 
-            <a href="{% url 'contact_messages' %}" class="back-link">
-                &larr; Back to Contact Messages
-            </a>
+            {% if page_mode == 'feedback' %}
+                <a href="{% url 'admin_feedback_list' %}" class="back-link">
+                    &larr; Back to Feedback
+                </a>
+            {% else %}
+                <a href="{% url 'contact_messages' %}" class="back-link">
+                    &larr; Back to Contact Messages
+                </a>
+            {% endif %}
 
             {% if messages %}
                 <div class="messages-container">
@@ -300,9 +303,9 @@
                     </div>
                     <div>
                         {% if contact.is_replied %}
-                            <span class="badge-status badge-replied">Replied</span>
+                            <span class="status-text-replied">Replied</span>
                         {% else %}
-                            <span class="badge-status badge-pending">Pending Reply</span>
+                            <span class="status-text-pending">Pending Reply</span>
                         {% endif %}
                     </div>
                 </div>

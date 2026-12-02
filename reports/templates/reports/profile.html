@@ -129,7 +129,6 @@
             font-weight: 600;
         }
 
-        /* Page Content */
         .page-content {
             flex: 1;
             max-width: 1100px;
@@ -138,7 +137,22 @@
             padding: 32px 24px 60px;
         }
 
-        /* Flash Alerts */
+        body.admin-layout {
+            flex-direction: row;
+        }
+
+        .admin-main {
+            flex: 1;
+            min-width: 0;
+            padding: 32px 36px 60px;
+            overflow-x: hidden;
+        }
+
+        .main-container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
         .alert {
             padding: 14px 16px;
             border-radius: 10px;
@@ -601,20 +615,19 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 6px 14px;
+            padding: 9px 16px;
             border-radius: 8px;
-            font-size: 12.5px;
+            font-size: 13.5px;
             font-weight: 600;
             background: #4f46e5;
-            color: white;
+            color: #ffffff;
             border: none;
             cursor: pointer;
-            transition: background 0.15s, transform 0.15s;
+            transition: background 0.15s;
         }
 
         .btn-card-edit:hover {
             background: #4338ca;
-            transform: translateY(-1px);
         }
 
         .form-group {
@@ -667,29 +680,29 @@
         }
 
         .btn-modal-cancel {
-            padding: 8px 16px;
+            padding: 9px 16px;
             border-radius: 8px;
-            font-size: 13px;
+            font-size: 13.5px;
             font-weight: 600;
-            background: #f1f5f9;
-            color: #475569;
-            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
             cursor: pointer;
-            transition: background 0.15s;
+            transition: all 0.15s;
         }
 
         .btn-modal-cancel:hover {
-            background: #e2e8f0;
-            color: #1e293b;
+            background: #f8fafc;
+            border-color: #94a3b8;
         }
 
         .btn-modal-save {
-            padding: 8px 18px;
+            padding: 9px 18px;
             border-radius: 8px;
-            font-size: 13px;
+            font-size: 13.5px;
             font-weight: 600;
             background: #4f46e5;
-            color: white;
+            color: #ffffff;
             border: none;
             cursor: pointer;
             transition: background 0.15s;
@@ -746,6 +759,12 @@
         }
 
         @media (max-width: 860px) {
+            body.admin-layout {
+                flex-direction: column;
+            }
+            .admin-main {
+                padding: 20px 16px;
+            }
             .grid-layout {
                 grid-template-columns: 1fr;
             }
@@ -761,35 +780,16 @@
         }
     </style>
 </head>
-<body>
+<body class="{% if profile_type != 'Student' %}admin-layout{% endif %}">
 
-    <header class="navbar">
-        <a href="{% url 'home' %}" class="brand">
-            <div class="brand-icon">Q</div>
-            <span class="brand-name">Quizopedia</span>
-        </a>
-
-        <nav class="nav-links">
-            {% if user.is_staff %}
-                <a href="{% url 'dashboard' %}" class="nav-link">Admin Dashboard</a>
-            {% else %}
-                <a href="{% url 'student_test_history' %}" class="nav-link">Test History</a>
-                <a href="{% url 'profile' %}" class="nav-link active">My Profile</a>
-            {% endif %}
-
-            <a href="{% url 'logout' %}" class="nav-btn-logout">Log Out</a>
-        </nav>
-    </header>
-
-    <nav class="breadcrumb-bar" aria-label="Breadcrumb">
-        <div class="breadcrumb-container">
-            <a href="{% url 'home' %}" class="breadcrumb-link">Home</a>
-            <span class="breadcrumb-separator">/</span>
-            <span class="breadcrumb-current">My Profile</span>
-        </div>
-    </nav>
-
-    <main class="page-content">
+    {% if profile_type != 'Student' %}
+        {% include 'reports/includes/admin_sidebar.html' with active_page='profile' %}
+        <main class="admin-main">
+            <div class="main-container">
+    {% else %}
+        {% include 'reports/includes/site_navbar.html' with active_nav='profile' %}
+        <main class="page-content">
+    {% endif %}
 
         {% if messages %}
             {% for message in messages %}
@@ -816,22 +816,13 @@
                         <div class="status-pill status-approved">Verified Student Account</div>
                     {% endif %}
                 {% else %}
-                    <div class="status-pill status-approved">System Administrator</div>
+                    <p style="font-size: 13.5px; font-weight: 600; color: #475569; margin-bottom: 4px;">System Administrator</p>
                 {% endif %}
 
                 {% if profile_type == 'Student' %}
                     <div class="profile-actions">
-                        <a href="{% url 'student_test_history' %}" class="btn-primary-action">
-                            View Test History
-                        </a>
-                        <a href="{% url 'student_profile_update' %}" class="btn-secondary-action">
+                        <a href="{% url 'student_profile_update' %}" class="btn-primary-action">
                             Edit Profile
-                        </a>
-                        <a href="{% url 'home' %}#subjects" class="btn-secondary-action">
-                            Explore Quizzes
-                        </a>
-                        <a href="{% url 'logout' %}" class="btn-secondary-action" style="color: #ef4444; border-color: #fee2e2;">
-                            Log Out
                         </a>
                     </div>
                 {% endif %}
@@ -906,7 +897,12 @@
 
         </div>
 
-    </main>
+    {% if profile_type != 'Student' %}
+            </div>
+        </main>
+    {% else %}
+        </main>
+    {% endif %}
 
     <div class="modal-overlay" id="pendingModal" onclick="closeModalOnBackdrop(event, 'pendingModal')">
         <div class="modal-dialog">
@@ -1076,19 +1072,9 @@
     </div>
     {% endif %}
 
-    <footer class="footer">
-        <div class="footer-container">
-            <div class="footer-left-content">
-                {% if user.is_authenticated and user.is_staff %}
-                    <a href="{% url 'dashboard' %}" class="footer-admin-link">Admin Dashboard</a>
-                {% else %}
-                    <a href="{% url 'admin_login' %}" class="footer-admin-link">Admin Login</a>
-                {% endif %}
-                <span class="footer-dot">&middot;</span>
-                <span class="footer-copy">&copy; 2026 Quizopedia &middot; Academic Quiz &amp; Student Report System</span>
-            </div>
-        </div>
-    </footer>
+    {% if profile_type == 'Student' %}
+        {% include 'reports/includes/site_footer.html' %}
+    {% endif %}
 
     <script>
         function openModal(id) {

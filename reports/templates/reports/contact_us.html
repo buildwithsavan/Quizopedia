@@ -1,4 +1,4 @@
-
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,126 +6,120 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contact Us | Quizopedia</title>
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
         body {
-            margin: 0;
             font-family: "Segoe UI", Arial, sans-serif;
-            background: #f8fafc;
+            background: #ffffff;
             color: #1e293b;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
         }
 
-        header {
-            background: white;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 16px 40px;
-            display: flex;
-            justify-content: space-between;
+        .contact-section {
+            max-width: 1120px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 56px 24px 68px;
+            flex: 1;
+        }
+
+        .contact-split {
+            display: grid;
+            grid-template-columns: 1fr 1.05fr;
+            gap: 40px;
             align-items: center;
         }
 
-        header a {
-            color: #4f46e5;
-            text-decoration: none;
-            font-weight: 600;
-        }
-                
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            color: #111827;
-            text-decoration: none;
-            font-size: 22px;
-            font-weight: 700;
+        .contact-visual {
+            width: 100%;
         }
 
-        .brand-icon {
-            width: 50px;
-            height: 50px;
-            flex-shrink: 0;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #4f46e5, #6366f1);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            font-weight: 700;
-            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
+        .contact-visual img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
         }
 
-        .brand-name {
-            font-size: 22px;
-            font-weight: 700;
-            letter-spacing: -0.5px;
-            line-height: 1;
-        }
-
-        main {
-            max-width: 650px;
-            margin: 55px auto;
-            padding: 0 20px;
-        }
-
-        .contact-card {
-            background: white;
+        .contact-form-panel {
+            background: #f8fafc;
             border: 1px solid #e2e8f0;
             border-radius: 14px;
-            padding: 32px;
+            padding: 30px 32px;
         }
 
-        h1 { margin-top: 0; }
+        .contact-form-panel h1 {
+            font-size: 26px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
 
-        .intro {
+        .contact-intro {
+            font-size: 14.5px;
             color: #64748b;
             line-height: 1.6;
-            margin-bottom: 28px;
+            margin-bottom: 20px;
         }
 
-        label {
+        .contact-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        .contact-field {
+            margin-bottom: 14px;
+        }
+
+        .contact-field label {
             display: block;
-            margin: 18px 0 8px;
+            font-size: 13.5px;
             font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 6px;
         }
 
-        input, textarea {
+        .contact-field input,
+        .contact-field textarea {
             width: 100%;
-            padding: 12px;
+            padding: 11px 13px;
             border: 1px solid #cbd5e1;
             border-radius: 8px;
-            font: inherit;
+            font-family: inherit;
+            font-size: 14px;
+            color: #1e293b;
+            background: #ffffff;
         }
 
-        textarea {
-            min-height: 150px;
-            resize: vertical;
+        .contact-field input:focus,
+        .contact-field textarea:focus {
+            outline: none;
+            border-color: #4f46e5;
         }
 
-        button {
-            margin-top: 22px;
-            padding: 12px 22px;
-            background: #4f46e5;
-            color: white;
-            border: none;
-            border-radius: 8px;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-        }
-
-        button:hover { background: #4338ca; }
-
-        .readonly-field {
-            background-color: #f1f5f9;
+        .contact-field input.readonly-field {
+            background: #f1f5f9;
             color: #475569;
             cursor: not-allowed;
             border-color: #e2e8f0;
         }
 
+        .contact-field textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
         .field-hint {
             display: block;
-            font-size: 12px;
+            font-size: 11.5px;
             color: #64748b;
             margin-top: 4px;
         }
@@ -134,229 +128,181 @@
             color: #ef4444;
         }
 
+        .contact-submit-btn {
+            padding: 12px 24px;
+            background: #4f46e5;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 14.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .contact-submit-btn:hover {
+            background: #4338ca;
+        }
+
         .messages {
             padding: 0;
             list-style: none;
+            margin-bottom: 18px;
         }
 
         .messages li {
-            padding: 12px;
-            margin-bottom: 12px;
+            padding: 12px 14px;
+            margin-bottom: 10px;
             border-radius: 8px;
+            font-size: 14px;
         }
 
         .messages li.success {
             background: #dcfce7;
             color: #166534;
+            border: 1px solid #bbf7d0;
         }
 
         .messages li.error {
             background: #fee2e2;
             color: #991b1b;
+            border: 1px solid #fecaca;
         }
 
-        @media (max-width: 600px) {
-            header { padding: 16px 20px; }
-            .contact-card { padding: 22px; }
-        }
-        
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 16px;
+        @media (max-width: 920px) {
+            .contact-split {
+                grid-template-columns: 1fr;
+                gap: 28px;
+            }
         }
 
-        .nav-link {
-            text-decoration: none;
-            color: #475569;
-            font-weight: 600;
-            font-size: 14px;
-            padding: 8px 12px;
-            border-radius: 6px;
-            transition: color 0.15s, background-color 0.15s;
+        @media (max-width: 640px) {
+            .contact-section {
+                padding: 36px 16px 48px;
+            }
+            .contact-row {
+                grid-template-columns: 1fr;
+                gap: 0;
+            }
+            .contact-form-panel {
+                padding: 22px 20px;
+            }
         }
-
-        .nav-link:hover {
-            color: #4f46e5;
-            background-color: #f1f5f9;
-        }
-
-        .footer {
-            background: #ffffff;
-            border-top: 1px solid #e2e8f0;
-            padding: 22px 36px;
-            font-size: 13.5px;
-            color: #64748b;
-            margin-top: auto;
-        }
-
-        .footer-container {
-            max-width: 1100px;
-            margin: 0 auto;
-            display: flex;
-            align-items: center;
-            justify-content: flex-start;
-        }
-
-        .footer-left-content {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            flex-wrap: wrap;
-        }
-
-        .footer-admin-link {
-            text-decoration: none;
-            color: #0a0b0b;
-            font-size: 13.5px;
-            font-weight: 500;
-            transition: color 0.15s;
-        }
-
-        .footer-admin-link:hover {
-            color: #4f46e5;
-            text-decoration: underline;
-        }
-
-        .footer-dot {
-            color: #cbd5e1;
-        }
-
-        .footer-copy {
-            color: #64748b;
-        }
-
-        
     </style>
 </head>
 <body>
-    <header>
-        <a href="{% url 'home' %}" class="brand">
-            <div class="brand-icon">Q</div>
-            <span class="brand-name">Quizopedia</span>
-        </a>
 
-        <nav class="nav-links">
-            <a href="{% url 'home' %}" class="nav-link">Home</a>
-            {% if user.is_authenticated %}
-                <a href="{% url 'student_test_history' %}" class="nav-link">Test History</a>
-                <a href="{% url 'profile' %}" class="nav-link">My Profile</a>
-                <a href="{% url 'contact_us' %}" class="nav-link" style="color: #4f46e5; font-weight: 700;">Contact Us</a>
-                <a href="{% url 'logout' %}" class="nav-link" style="color: #ef4444;">Log Out</a>
-            {% else %}
-                <a href="{% url 'contact_us' %}" class="nav-link" style="color: #4f46e5; font-weight: 700;">Contact Us</a>
-                <a href="{% url 'login' %}" class="nav-link" style="background: #4f46e5; color: #ffffff;">Login</a>
-            {% endif %}
-        </nav>
-    </header>
+    {% include 'reports/includes/site_navbar.html' with active_nav='contact' %}
 
-    <main>
-        <section class="contact-card">
-            <h1>Contact Us</h1>
-            <p class="intro">
-                Have a question or need assistance? Send us a message
-                and the Quizopedia team will be able to review it.
-            </p>
+    <main class="contact-section">
+        <div class="contact-split">
+            <div class="contact-visual">
+                <img src="{% static 'reports/images/feedback-section.jpg' %}" alt="Quizopedia Support Contact">
+            </div>
 
-            {% if messages %}
-                <ul class="messages">
-                    {% for message in messages %}
-                        <li class="{{ message.tags }}">{{ message }}</li>
-                    {% endfor %}
-                </ul>
-            {% endif %}
+            <div class="contact-form-panel">
+                <h1>Contact Us</h1>
+                <p class="contact-intro">
+                    Have a question or need assistance? Send us a message and the Quizopedia team will reply directly to your email.
+                </p>
 
-            <form method="post">
-                {% csrf_token %}
-
-                {% if user.is_authenticated %}
-                    <label for="name">Your Name</label>
-                    <input
-                        type="text"
-                        id="name"
-                        name="name"
-                        value="{{ sender_name }}"
-                        readonly
-                        class="readonly-field"
-                        title="Automatically captured from your student account"
-                    >
-                    <span class="field-hint">Automatically captured from your student account</span>
-
-                    <label for="email">Your Email</label>
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        value="{{ sender_email }}"
-                        readonly
-                        class="readonly-field"
-                        title="Automatically captured from your student account"
-                    >
-                    <span class="field-hint">Automatically captured from your student account</span>
-                {% else %}
-                    <label for="name">Your Name <span class="required-star">*</span></label>
-                    <input
-                        type="text"
-                        id="name"
-                        name="name"
-                        maxlength="100"
-                        required
-                        value="{{ request.POST.name|default:'' }}"
-                        placeholder="Enter your full name"
-                    >
-
-                    <label for="email">Your Email <span class="required-star">*</span></label>
-                    <input
-                        type="email"
-                        id="email"
-                        name="email"
-                        maxlength="254"
-                        required
-                        value="{{ request.POST.email|default:'' }}"
-                        placeholder="Enter your email address"
-                    >
+                {% if messages %}
+                    <ul class="messages">
+                        {% for message in messages %}
+                            <li class="{{ message.tags }}">{{ message }}</li>
+                        {% endfor %}
+                    </ul>
                 {% endif %}
 
-                <label for="subject">Subject <span class="required-star">*</span></label>
-                <input
-                    type="text"
-                    id="subject"
-                    name="subject"
-                    maxlength="200"
-                    required
-                    value="{{ request.POST.subject|default:'' }}"
-                    placeholder="Enter your subject"
-                >
+                <form method="post">
+                    {% csrf_token %}
 
-                <label for="message">Message <span class="required-star">*</span></label>
-                <textarea
-                    id="message"
-                    name="message"
-                    required
-                    placeholder="Write your message here"
-                >{{ request.POST.message|default:'' }}</textarea>
+                    <div class="contact-row">
+                        <div class="contact-field">
+                            {% if user.is_authenticated %}
+                                <label for="name">Your Name</label>
+                                <input
+                                    type="text"
+                                    id="name"
+                                    name="name"
+                                    value="{{ sender_name }}"
+                                    readonly
+                                    class="readonly-field"
+                                    title="Automatically captured from your student account"
+                                >
+                                <span class="field-hint">Auto-captured from your account</span>
+                            {% else %}
+                                <label for="name">Your Name <span class="required-star">*</span></label>
+                                <input
+                                    type="text"
+                                    id="name"
+                                    name="name"
+                                    maxlength="100"
+                                    required
+                                    value="{{ request.POST.name|default:'' }}"
+                                    placeholder="Enter your full name"
+                                >
+                            {% endif %}
+                        </div>
 
-                <button type="submit">Send Message</button>
-            </form>
-        </section>
-    </main>
+                        <div class="contact-field">
+                            {% if user.is_authenticated %}
+                                <label for="email">Your Email</label>
+                                <input
+                                    type="email"
+                                    id="email"
+                                    name="email"
+                                    value="{{ sender_email }}"
+                                    readonly
+                                    class="readonly-field"
+                                    title="Automatically captured from your student account"
+                                >
+                                <span class="field-hint">Auto-captured from your account</span>
+                            {% else %}
+                                <label for="email">Your Email <span class="required-star">*</span></label>
+                                <input
+                                    type="email"
+                                    id="email"
+                                    name="email"
+                                    maxlength="254"
+                                    required
+                                    value="{{ request.POST.email|default:'' }}"
+                                    placeholder="Enter your email address"
+                                >
+                            {% endif %}
+                        </div>
+                    </div>
 
-    <footer class="footer">
-        <div class="footer-container">
-            <div class="footer-left-content">
-                {% if user.is_authenticated and user.is_staff %}
-                    <a href="{% url 'dashboard' %}" class="footer-admin-link">Admin Dashboard</a>
-                {% else %}
-                    <a href="{% url 'admin_login' %}" class="footer-admin-link">Admin Login</a>
-                {% endif %}
-                <span class="footer-dot">&middot;</span>
-                {% if not user.is_authenticated or not user.is_staff %}
-                    <a href="{% url 'contact_us' %}" class="footer-admin-link">Contact Us</a>
-                    <span class="footer-dot">&middot;</span>
-                {% endif %}
-                <span class="footer-copy">&copy; 2026 Quizopedia &middot; Academic Quiz &amp; Student Report System</span>
+                    <div class="contact-field">
+                        <label for="subject">Subject <span class="required-star">*</span></label>
+                        <input
+                            type="text"
+                            id="subject"
+                            name="subject"
+                            maxlength="200"
+                            required
+                            value="{{ request.POST.subject|default:'' }}"
+                            placeholder="Enter your subject"
+                        >
+                    </div>
+
+                    <div class="contact-field">
+                        <label for="message">Message <span class="required-star">*</span></label>
+                        <textarea
+                            id="message"
+                            name="message"
+                            required
+                            placeholder="Write your message here"
+                        >{{ request.POST.message|default:'' }}</textarea>
+                    </div>
+
+                    <button type="submit" class="contact-submit-btn">Send Message</button>
+                </form>
             </div>
         </div>
-    </footer>
+    </main>
+
+    {% include 'reports/includes/site_footer.html' %}
+
 </body>
 </html>

@@ -589,34 +589,11 @@
 </head>
 <body>
 
-    <header class="navbar">
-        <a href="{% url 'home' %}" class="brand">
-            <div class="brand-icon">Q</div>
-            <span class="brand-name">Quizopedia</span>
-        </a>
-
-        <nav class="nav-links">
-            <a href="{% url 'home' %}" class="nav-link">Home</a>
-            <a href="{% url 'home' %}#subjects" class="nav-link">Subjects</a>
-            <a href="{% url 'profile' %}" class="nav-link active">My Profile ({{ user.username }})</a>
-            <a href="{% url 'logout' %}" class="nav-btn-logout">Log Out</a>
-        </nav>
-    </header>
-
-    <nav class="breadcrumb-bar" aria-label="Breadcrumb">
-        <div class="breadcrumb-container">
-            <a href="{% url 'home' %}" class="breadcrumb-link">Home</a>
-            <span class="breadcrumb-separator">/</span>
-            <a href="{% url 'profile' %}" class="breadcrumb-link">My Profile</a>
-            <span class="breadcrumb-separator">/</span>
-            <span class="breadcrumb-current">Edit Profile</span>
-        </div>
-    </nav>
+    {% include 'reports/includes/site_navbar.html' with active_nav='profile' %}
 
     <main class="page-content">
 
         <div class="page-header">
-            <span class="page-badge">Student Portal</span>
             <h1 class="page-title">Edit Profile &amp; Submit Updates</h1>
             <p class="page-subtitle">Update your official student account information and submit changes for administrative verification.</p>
         </div>
@@ -743,9 +720,7 @@
 
                     <div class="info-row">
                         <span class="info-label">Account Status</span>
-                        <span style="display: inline-block; background: #dcfce7; color: #15803d; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 10px; width: fit-content; margin-top: 3px;">
                             Active &amp; Verified
-                        </span>
                     </div>
                 </div>
 
@@ -818,15 +793,7 @@
 
     </main>
 
-    <footer class="footer">
-        <div class="footer-container">
-            <div class="footer-left-content">
-                <a href="{% url 'admin_login' %}" class="footer-admin-link">Admin Login</a>
-                <span class="footer-dot">&middot;</span>
-                <span class="footer-copy">&copy; 2026 Quizopedia &middot; Academic Quiz &amp; Student Report System</span>
-            </div>
-        </div>
-    </footer>
+    {% include 'reports/includes/site_footer.html' %}
 
 </body>
 </html>

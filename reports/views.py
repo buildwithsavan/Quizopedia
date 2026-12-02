@@ -16,7 +16,7 @@ import random
 import time
 from .models import (
     Admin, Student, Question, Subject, Option, PendingProfileUpdate,
-    StudentOTP, Contact, TestAttempt, TestResult, StudentAnswer
+    StudentOTP, Contact, Feedback, TestAttempt, TestResult, StudentAnswer
 )
 from .forms import StudentProfileForm, ContactForm
 from django.utils import timezone
@@ -27,7 +27,28 @@ OTP_RESEND_COOLDOWN = 30
 
 def home(request):
     subjects = Subject.objects.annotate(question_count=Count('question')).order_by('name')
-    return render(request, 'reports/home.html', {'subjects': subjects})
+    is_authenticated_student = request.user.is_authenticated and not request.user.is_staff
+    sender_name = ''
+    sender_email = ''
+
+    if is_authenticated_student:
+        student = getattr(request.user, 'student_profile', None)
+        sender_name = (
+            (student.name if student and student.name else '')
+            or request.user.get_full_name()
+            or request.user.username
+        )
+        sender_email = (
+            (student.email if student and student.email else '')
+            or request.user.email
+            or ''
+        )
+
+    return render(request, 'reports/home.html', {
+        'subjects': subjects,
+        'sender_name': sender_name,
+        'sender_email': sender_email,
+    })
 
 
 @login_required
@@ -54,28 +75,40 @@ def dashboard(request):
         }
     )
 
-@login_required
-def contact_messages(request):
+def _get_admin_recipient_emails():
+    admin_emails = set()
+    for adm in Admin.objects.exclude(email='').values_list('email', flat=True):
+        if adm and '@' in adm:
+            admin_emails.add(adm.strip())
+    for staff in User.objects.filter(is_staff=True).exclude(email='').values_list('email', flat=True):
+        if staff and '@' in staff:
+            admin_emails.add(staff.strip())
+    if settings.DEFAULT_FROM_EMAIL and '@' in settings.DEFAULT_FROM_EMAIL:
+        admin_emails.add(settings.DEFAULT_FROM_EMAIL.strip())
+    return list(admin_emails)
+
+
+def _render_admin_inbox(request, model_cls, reply_url_prefix, page_mode):
     if not request.user.is_staff:
         return redirect('profile')
 
     status_filter = request.GET.get('status', 'all').strip().lower()
 
-    all_messages = Contact.objects.select_related(
+    all_items = model_cls.objects.select_related(
         'sender', 'replied_by'
     ).order_by('-submitted_at')
 
-    total_count = all_messages.count()
-    pending_count = all_messages.filter(is_replied=False).count()
-    replied_count = all_messages.filter(is_replied=True).count()
+    total_count = all_items.count()
+    pending_count = all_items.filter(is_replied=False).count()
+    replied_count = all_items.filter(is_replied=True).count()
 
     if status_filter == 'pending':
-        contact_messages = all_messages.filter(is_replied=False)
+        filtered_items = all_items.filter(is_replied=False)
     elif status_filter == 'replied':
-        contact_messages = all_messages.filter(is_replied=True)
+        filtered_items = all_items.filter(is_replied=True)
     else:
         status_filter = 'all'
-        contact_messages = all_messages
+        filtered_items = all_items
 
     messages_data = {
         str(c.id): {
@@ -89,31 +122,31 @@ def contact_messages(request):
             'reply': c.reply or '',
             'replied_at': c.replied_at.strftime("%d %b %Y, %I:%M %p") if c.replied_at else '',
             'replied_by': c.replied_by.username if c.replied_by else '',
-            'reply_url': f'/contact-messages/{c.id}/',
+            'reply_url': f'{reply_url_prefix}{c.id}/',
         }
-        for c in contact_messages
+        for c in filtered_items
     }
 
     return render(
         request,
         'reports/admin_contact_messages.html',
         {
-            'contact_messages': contact_messages,
+            'contact_messages': filtered_items,
             'messages_data': messages_data,
             'status_filter': status_filter,
             'total_count': total_count,
             'pending_count': pending_count,
             'replied_count': replied_count,
+            'page_mode': page_mode,
         }
     )
 
 
-@login_required
-def contact_message_detail(request, contact_id):
+def _handle_admin_inbox_detail(request, model_cls, obj_id, send_reply_fn, default_redirect_name, page_mode):
     if not request.user.is_staff:
         return redirect('profile')
 
-    contact = get_object_or_404(Contact, pk=contact_id)
+    item = get_object_or_404(model_cls, pk=obj_id)
 
     if request.method == 'POST':
         reply_text = request.POST.get('reply', '').strip()
@@ -125,17 +158,17 @@ def contact_message_detail(request, contact_id):
             )
         else:
             try:
-                send_contact_reply_email(contact, reply_text)
+                send_reply_fn(item, reply_text)
 
-                contact.reply = reply_text
-                contact.is_replied = True
-                contact.replied_at = timezone.now()
-                contact.replied_by = request.user
-                contact.save()
+                item.reply = reply_text
+                item.is_replied = True
+                item.replied_at = timezone.now()
+                item.replied_by = request.user
+                item.save()
 
                 messages.success(
                     request,
-                    f'Reply sent to {contact.email} successfully!'
+                    f'Reply sent to {item.email} successfully!'
                 )
 
             except Exception as e:
@@ -148,20 +181,43 @@ def contact_message_detail(request, contact_id):
             if next_url and next_url.startswith('/'):
                 return redirect(next_url)
 
-            return redirect('contact_messages')
+            return redirect(default_redirect_name)
 
     return render(
         request,
         'reports/admin_contact.html',
         {
-            'contact': contact,
+            'contact': item,
+            'page_mode': page_mode,
         }
     )
 
 
+@login_required
+def contact_messages(request):
+    return _render_admin_inbox(request, Contact, '/contact-messages/', 'contact_messages')
+
+
+@login_required
+def contact_message_detail(request, contact_id):
+    return _handle_admin_inbox_detail(
+        request, Contact, contact_id, send_contact_reply_email, 'contact_messages', 'contact_messages'
+    )
+
+
+@login_required
+def admin_feedback_list(request):
+    return _render_admin_inbox(request, Feedback, '/feedback-messages/', 'feedback')
+
+
+@login_required
+def admin_feedback_detail(request, feedback_id):
+    return _handle_admin_inbox_detail(
+        request, Feedback, feedback_id, send_feedback_reply_email, 'admin_feedback_list', 'feedback'
+    )
+
 
 def send_contact_submission_emails(contact, request=None):
-    
     if contact.email:
         try:
             send_mail(
@@ -184,26 +240,16 @@ def send_contact_submission_emails(contact, request=None):
         except Exception:
             pass
 
-    
-    admin_emails = set()
-    for adm in Admin.objects.exclude(email='').values_list('email', flat=True):
-        if adm and '@' in adm:
-            admin_emails.add(adm.strip())
-    for staff in User.objects.filter(is_staff=True).exclude(email='').values_list('email', flat=True):
-        if staff and '@' in staff:
-            admin_emails.add(staff.strip())
-    if settings.DEFAULT_FROM_EMAIL and '@' in settings.DEFAULT_FROM_EMAIL:
-        admin_emails.add(settings.DEFAULT_FROM_EMAIL.strip())
-
+    admin_emails = _get_admin_recipient_emails()
     if admin_emails:
         try:
             send_mail(
                 subject=f'Quizopedia — New Student Message: {contact.subject}',
                 message=(
                     'Hello Admin,\n\n'
-                    'A new contact message has been submitted by a student on Quizopedia:\n\n'
-                    f'Student Name: {contact.name}\n'
-                    f'Student Email: {contact.email}\n'
+                    'A new contact message has been submitted on Quizopedia:\n\n'
+                    f'Sender Name: {contact.name}\n'
+                    f'Sender Email: {contact.email}\n'
                     f'Subject: {contact.subject}\n'
                     f'Date: {contact.submitted_at.strftime("%d %b %Y, %I:%M %p")}\n\n'
                     'Message:\n'
@@ -213,7 +259,7 @@ def send_contact_submission_emails(contact, request=None):
                     'Quizopedia Notification System'
                 ),
                 from_email=settings.DEFAULT_FROM_EMAIL,
-                recipient_list=list(admin_emails),
+                recipient_list=admin_emails,
                 fail_silently=True,
             )
         except Exception:
@@ -244,6 +290,84 @@ def send_contact_reply_email(contact, reply_text):
         ),
         from_email=settings.DEFAULT_FROM_EMAIL,
         recipient_list=[contact.email],
+        fail_silently=False,
+    )
+
+
+def send_feedback_submission_emails(feedback_obj, request=None):
+    if feedback_obj.email:
+        try:
+            send_mail(
+                subject=f'Quizopedia — Thank You for Sharing Feedback: {feedback_obj.subject}',
+                message=(
+                    f'Hello {feedback_obj.name},\n\n'
+                    'Thank you for sharing your valuable feedback with Quizopedia. '
+                    'Your submission has been recorded and forwarded to our administration team:\n\n'
+                    f'Topic: {feedback_obj.subject}\n'
+                    f'Date: {feedback_obj.submitted_at.strftime("%d %b %Y, %I:%M %p")}\n\n'
+                    'Your Feedback:\n'
+                    f'{feedback_obj.message}\n\n'
+                    'If your feedback requires follow-up, an administrator will reply directly to this email address.\n\n'
+                    'Best regards,\n'
+                    'The Quizopedia Team'
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=[feedback_obj.email],
+                fail_silently=True,
+            )
+        except Exception:
+            pass
+
+    admin_emails = _get_admin_recipient_emails()
+    if admin_emails:
+        try:
+            send_mail(
+                subject=f'Quizopedia — New Feedback Received: {feedback_obj.subject}',
+                message=(
+                    'Hello Admin,\n\n'
+                    'New user feedback has been submitted on Quizopedia:\n\n'
+                    f'Name: {feedback_obj.name}\n'
+                    f'Email: {feedback_obj.email}\n'
+                    f'Topic: {feedback_obj.subject}\n'
+                    f'Date: {feedback_obj.submitted_at.strftime("%d %b %Y, %I:%M %p")}\n\n'
+                    'Feedback:\n'
+                    f'{feedback_obj.message}\n\n'
+                    'You can view and respond to this feedback from the Feedback section in the Quizopedia Admin Panel.\n\n'
+                    'Best regards,\n'
+                    'Quizopedia Notification System'
+                ),
+                from_email=settings.DEFAULT_FROM_EMAIL,
+                recipient_list=admin_emails,
+                fail_silently=True,
+            )
+        except Exception:
+            pass
+
+
+def send_feedback_reply_email(feedback_obj, reply_text):
+    if not feedback_obj.email:
+        raise ValueError('Sender email address is missing.')
+
+    send_mail(
+        subject=f'Quizopedia — Response to your feedback: {feedback_obj.subject}',
+        message=(
+            f'Hello {feedback_obj.name},\n\n'
+            'Thank you again for sharing your feedback with Quizopedia. '
+            'An administrator has sent the following response:\n\n'
+            '--------------------------------------------------\n'
+            'Your Feedback:\n'
+            f'Topic: {feedback_obj.subject}\n'
+            f'{feedback_obj.message}\n\n'
+            '--------------------------------------------------\n'
+            'Admin Response:\n'
+            f'{reply_text}\n\n'
+            '--------------------------------------------------\n'
+            'We appreciate you helping us improve Quizopedia.\n\n'
+            'Best regards,\n'
+            'The Quizopedia Team'
+        ),
+        from_email=settings.DEFAULT_FROM_EMAIL,
+        recipient_list=[feedback_obj.email],
         fail_silently=False,
     )
 
@@ -1498,7 +1622,11 @@ def delete_question(request, question_id):
         return redirect(next_url)
     return redirect('question_bank')
 
-def contact_us(request):
+def _handle_public_inquiry(
+    request, template_name, redirect_name, subject_prefix='', extra_context=None,
+    model_cls=Contact, email_fn=send_contact_submission_emails
+):
+    """Shared handler for Contact Us, Report an Issue, and Feedback submissions."""
     if request.user.is_authenticated and request.user.is_staff:
         return redirect('dashboard')
 
@@ -1539,7 +1667,7 @@ def contact_us(request):
             submit_name = request.POST.get('name', '').strip()
             submit_email = request.POST.get('email', '').strip()
 
-        subject = request.POST.get('subject', '').strip()
+        raw_subject = request.POST.get('subject', '').strip()
         message_text = request.POST.get('message', '').strip()
 
         errors = []
@@ -1552,32 +1680,386 @@ def contact_us(request):
                 validate_email(submit_email)
             except ValidationError:
                 errors.append('Please enter a valid email address.')
-        if not subject or not message_text:
+        if not raw_subject or not message_text:
             errors.append('Please enter both a subject and a message.')
 
         if errors:
             for err in errors:
                 messages.error(request, err)
+            next_anchor = request.POST.get('next_url', '').strip()
+            if next_anchor and next_anchor.startswith('/'):
+                return redirect(next_anchor)
         else:
-            contact = Contact.objects.create(
+            final_subject = f"{subject_prefix}{raw_subject}" if subject_prefix else raw_subject
+            record = model_cls.objects.create(
                 sender=request.user if is_authenticated_student else None,
                 name=submit_name,
                 email=submit_email,
-                subject=subject,
+                subject=final_subject[:200],
                 message=message_text,
             )
 
-            send_contact_submission_emails(contact, request)
+            email_fn(record, request)
 
-            messages.success(request, 'Your message has been submitted successfully!')
-            return redirect('contact_us')
+            messages.success(request, 'Your submission has been received successfully!')
+            next_anchor = request.POST.get('next_url', '').strip()
+            if next_anchor and next_anchor.startswith('/'):
+                return redirect(next_anchor)
+            return redirect(redirect_name)
 
-    form = ContactForm()
-    return render(request, 'reports/contact_us.html', {
+    ctx = {
         'student': student,
         'sender_name': sender_name,
         'sender_email': sender_email,
-        'form': form,
+        'form': ContactForm(),
+    }
+    if extra_context:
+        ctx.update(extra_context)
+    return render(request, template_name, ctx)
+
+
+def contact_us(request):
+    return _handle_public_inquiry(
+        request,
+        template_name='reports/contact_us.html',
+        redirect_name='contact_us',
+    )
+
+
+def report_issue(request):
+    return _handle_public_inquiry(
+        request,
+        template_name='reports/support_form.html',
+        redirect_name='report_issue',
+        subject_prefix='[Issue Report] ',
+        extra_context={
+            'page_title': 'Report an Issue',
+            'page_subtitle': 'Found a bug, broken link, or unexpected error? Share the details below so our administrators can resolve it quickly.',
+            'subject_label': 'Issue Summary',
+            'subject_placeholder': 'e.g., Question option not loading on Science quiz',
+            'message_label': 'Steps & Details',
+            'message_placeholder': 'Describe what happened, the page URL, and any details that help us reproduce the issue...',
+            'submit_label': 'Submit Issue Report',
+        },
+    )
+
+
+def feedback(request):
+    return _handle_public_inquiry(
+        request,
+        template_name='reports/support_form.html',
+        redirect_name='feedback',
+        model_cls=Feedback,
+        email_fn=send_feedback_submission_emails,
+        extra_context={
+            'page_title': 'Share Your Feedback',
+            'page_subtitle': 'We appreciate your thoughts on Quizopedia. Tell us what works well or what features would make learning better.',
+            'subject_label': 'Feedback Topic',
+            'subject_placeholder': 'e.g., Suggestion for Mathematics quiz explanations',
+            'message_label': 'Your Feedback',
+            'message_placeholder': 'Write your suggestions, comments, or improvement ideas...',
+            'submit_label': 'Submit Feedback',
+        },
+    )
+
+
+def faqs(request):
+    faq_categories = [
+        {
+            'title': 'ACCOUNT & AUTHENTICATION',
+            'items': [
+                {
+                    'question': 'WHO CAN START AND SUBMIT QUIZZES ON QUIZOPEDIA?',
+                    'answer': 'Only logged-in and administrator-approved student accounts can start a quiz, submit answers, or access Test History. Visitors can browse the homepage, explore subjects, read documentation pages, and reach administrators through Contact Us or Feedback.',
+                },
+                {
+                    'question': 'HOW DO I SIGN IN OR RECOVER A FORGOTTEN PASSWORD?',
+                    'answer': 'Click Log In in the top navigation bar and sign in using your username or registered email address. If you forget your password, select Forgot Password on the login page to receive a 6-digit OTP on your registered email address and set a new password.',
+                },
+                {
+                    'question': 'WHAT DOES PENDING ACCOUNT APPROVAL MEAN?',
+                    'answer': 'When a student account is marked pending or requests a profile update, an administrator reviews and approves the request before quiz access or credential changes take effect. You can contact support via Contact Us if you need assistance.',
+                },
+            ],
+        },
+        {
+            'title': 'QUIZZES & EVALUATION',
+            'items': [
+                {
+                    'question': 'WHAT HAPPENS IF MY BROWSER REFRESHES DURING A QUIZ?',
+                    'answer': 'Every time you select an answer option, Quizopedia saves your choice immediately to your active attempt using the StudentAnswer model. Reloading the quiz page restores all previously selected answers.',
+                },
+                {
+                    'question': 'CAN I SKIP A QUESTION AND SUBMIT AN INCOMPLETE QUIZ?',
+                    'answer': 'No. All questions in an assessment are compulsory. Both the browser quiz form and server validation ensure every question has a selected option before grading.',
+                },
+                {
+                    'question': 'HOW ARE SCORES, PERCENTAGES, AND PASS/FAIL DETERMINED?',
+                    'answer': 'Each correct answer earns 1 point. Percentage is calculated out of the total questions in that subject quiz, and a score of 50% or higher marks the attempt as Passed.',
+                },
+                {
+                    'question': 'WHERE CAN I VIEW PAST SCORES AND ANSWER REVIEWS?',
+                    'answer': 'Immediately after submitting, you see your Quiz Result with full question-by-question Answer Review. All past attempts are also listed on your Test History page with sorting, subject filtering, pagination, and View Result details.',
+                },
+            ],
+        },
+        {
+            'title': 'PROFILES & SUPPORT',
+            'items': [
+                {
+                    'question': 'HOW DO I UPDATE MY STUDENT PROFILE DETAILS?',
+                    'answer': 'Open My Profile and click Edit Profile to submit updates to your name, email, or phone number. Once reviewed by an administrator, you will receive an email notification of the approval or rejection.',
+                },
+                {
+                    'question': 'DO UNAUTHORIZED VISITORS RECEIVE CONFIRMATION WHEN SENDING CONTACT OR FEEDBACK?',
+                    'answer': 'Yes. Both visitors and logged-in students can submit messages via Contact Us or Feedback. A confirmation email is sent to your submitted email address, administrators receive an alert, and any admin response is emailed directly back to you.',
+                },
+            ],
+        },
+    ]
+    support_email = settings.DEFAULT_FROM_EMAIL or 'support@quizopedia.edu'
+    return render(request, 'reports/faqs.html', {
+        'faq_categories': faq_categories,
+        'support_email': support_email,
+    })
+
+
+_STATIC_INFO_PAGES = {
+    'about': {
+        'breadcrumb': 'About Us',
+        'title': 'About Quizopedia',
+        'subtitle': 'Quizopedia is an academic quiz and student report card platform built with Django to streamline subject-wise testing, automated grading, and verified student-administrator workflows.',
+        'sections': [
+            {
+                'heading': 'Platform Overview & Mission',
+                'paragraphs': [
+                    'Quizopedia bridges everyday classroom testing with structured digital assessment. Instead of scattered question sheets and manual score tallying, Quizopedia organizes curriculum content cleanly by academic subject and records every student test attempt in a centralized relational database.',
+                    'Our goal is to give students a distraction-free environment to test their understanding across multiple disciplines while giving educators and administrators reliable oversight over curriculum quality, student approvals, and communication.',
+                ],
+            },
+            {
+                'heading': 'Academic Subjects & Question Bank Architecture',
+                'paragraphs': [
+                    'All questions in Quizopedia belong to curated subjects managed through the Admin Suite Subject Management and Question Bank modules. Currently the platform supports six active curriculum domains: Computer Application, English, Hindi, Mathematics, Science, and Social Science.',
+                    'Each question is paired with four options where the designated correct answer is marked with strict validation (guaranteeing exactly one verified correct answer per question). Administrators can create, search, filter by subject, paginate, edit via modal popups, or remove questions seamlessly.',
+                ],
+            },
+            {
+                'heading': 'Automated Quiz Execution & Report Card Generation',
+                'points': [
+                    'Authorized Attempt Tracking: Each time an approved student starts a quiz, Quizopedia creates an active TestAttempt linked to their Student profile and selected Subject.',
+                    'Real-Time Auto-Save: Every option selected by a student is stored immediately in StudentAnswer with a database-level uniqueness constraint on (test_attempt, question) to prevent duplicate entries.',
+                    'Compulsory Submission Validation: Both browser validation and atomic backend checks confirm all questions are answered before computing scores.',
+                    'Instant Evaluation & Answer Review: Upon submission, Quizopedia calculates correct answers, wrong answers, total score, percentage, and pass/fail status (>= 50% passing mark) inside a TestResult record, followed by a complete question-by-question Answer Review.',
+                    'Student Test History Dashboard: Students and administrators can inspect chronological test history with subject filter pills, sorting by date, score, or subject, 10-per-page pagination, and detailed View Result modals.',
+                ],
+            },
+            {
+                'heading': 'Security, Approvals & Support Workflows',
+                'paragraphs': [
+                    'Quizopedia protects assessment integrity through role-separated authentication, OTP verification workflows, and administrator approval gates for new profile change requests. Both visitors and logged-in students can connect directly with administrators using Contact Us, Report an Issue, or Feedback, with two-way email alerts tracking every pending and replied inquiry.',
+                ],
+            },
+        ],
+    },
+    'how_it_works': {
+        'breadcrumb': 'How It Works',
+        'title': 'How Quizopedia Works',
+        'subtitle': 'A complete technical and user walkthrough of how students move from subject selection to verified scores and test history on Quizopedia.',
+        'sections': [
+            {
+                'heading': '1. Account Verification & Subject Selection',
+                'paragraphs': [
+                    'Public visitors can explore available subjects on the Quizopedia homepage, review curriculum descriptions, and see active question counts. To prevent unauthorized test submissions, starting any quiz requires logging in with an approved student account.',
+                    'Once authenticated, students click Start Quiz on any subject card with available questions to launch a dedicated TestAttempt session.',
+                ],
+            },
+            {
+                'heading': '2. Interactive Quiz Interface with Auto-Save',
+                'paragraphs': [
+                    'Quizopedia loads all questions for the selected subject alongside their four ordered multiple-choice options. As a student selects answers, a live completion progress bar updates at the top of the quiz and an asynchronous save request persists the StudentAnswer immediately in the database.',
+                    'If the browser refreshes mid-quiz, previously saved choices are automatically restored so progress is never lost.',
+                ],
+            },
+            {
+                'heading': '3. Compulsory Completeness Check & Atomic Submission',
+                'paragraphs': [
+                    'All questions in a Quizopedia assessment are compulsory. Before submitting, client-side validation highlights any remaining unanswered questions. When Submit Quiz is pressed, the server verifies every question inside an atomic database transaction, computes final scores, marks TestAttempt as completed, and prevents duplicate re-submission.',
+                ],
+            },
+            {
+                'heading': '4. Evaluation Scoring, Answer Review & Test History',
+                'points': [
+                    'Scoring Formula: Each correctly answered question awards 1.0 point; total percentage is calculated as (correct_answers / total_questions) * 100.',
+                    'Pass Criteria: Scores of 50.0% or above are recorded as Passed; scores below 50.0% are recorded as Failed.',
+                    'Answer Review: Immediately after submitting, students view every question with their chosen option compared against the verified correct answer.',
+                    'Test History Dashboard: Every completed quiz feeds directly into the student Test History dashboard with subject filtering, multi-column sorting, pagination, and View Result modals.',
+                ],
+            },
+        ],
+    },
+    'faqs': {
+        'breadcrumb': 'FAQs',
+        'title': 'Frequently Asked Questions',
+        'subtitle': 'Detailed answers covering student authorization, OTP authentication, quiz auto-saving, evaluation rules, profile approvals, and support channels.',
+        'sections': [
+            {
+                'heading': 'Who is allowed to start and submit quizzes?',
+                'paragraphs': [
+                    'Only authenticated users linked to an approved Student profile (with administrator approval status set to Approved) can start a quiz, submit answers, or view Test History. Unauthenticated visitors who click Start Quiz are automatically directed to the Login page.',
+                ],
+            },
+            {
+                'heading': 'What happens if I refresh the page or lose connection during a quiz?',
+                'paragraphs': [
+                    'Every radio option selection triggers an immediate background save to the StudentAnswer model for your active TestAttempt. When you reload the quiz attempt URL, Quizopedia restores your previously checked options automatically.',
+                ],
+            },
+            {
+                'heading': 'Can I skip questions or submit an incomplete quiz?',
+                'paragraphs': [
+                    'No. All questions are compulsory across Quizopedia assessments. Clicking Submit Quiz with unanswered questions highlights the missing items on screen and blocks submission on both client and server until every question has a selected option.',
+                ],
+            },
+            {
+                'heading': 'How are quiz scores and pass/fail status calculated?',
+                'points': [
+                    'Each correct option adds 1 point to your score.',
+                    'Percentage is computed out of total subject questions.',
+                    'A percentage of 50% or greater marks the TestResult as Passed; below 50% marks it as Failed.',
+                ],
+            },
+            {
+                'heading': 'How do student profile updates and email OTP resets work?',
+                'paragraphs': [
+                    'When a student submits a profile update from My Profile, Quizopedia creates a PendingProfileUpdate request reviewed by administrators on the Pending Approvals panel. Password resets and login verifications generate time-limited 6-digit OTPs via Gmail SMTP with built-in resend cooldown protection.',
+                ],
+            },
+            {
+                'heading': 'Can visitors contact administrators without logging in?',
+                'paragraphs': [
+                    'Yes. Even without an active login session, visitors can access Contact Us, Report an Issue, and Feedback pages to send inquiries directly to Quizopedia administrators and receive email confirmation.',
+                ],
+            },
+        ],
+    },
+    'help_center': {
+        'breadcrumb': 'Help Center',
+        'title': 'Help Center & User Guide',
+        'subtitle': 'Practical guidance for students, visitors, and platform users on navigating Quizopedia smoothly.',
+        'sections': [
+            {
+                'heading': 'Getting Started & Logging In',
+                'points': [
+                    'Student Sign-In: Click Log In in the top navigation bar and sign in using your username or registered email address.',
+                    'Password Recovery: Use Password Reset from the login screen to receive a 6-digit OTP on your registered email and securely update your password.',
+                    'Pending Account Access: If your student account is awaiting approval or needs activation help, contact an administrator anytime via Contact Us.',
+                ],
+            },
+            {
+                'heading': 'Taking Quizzes & Checking Results',
+                'points': [
+                    'Browse subjects under the Subjects section on the homepage and click Start Quiz.',
+                    'Answer every question on the quiz page—your completion progress bar updates automatically as choices are saved.',
+                    'After clicking Submit Quiz, review your Score, Percentage, Evaluation Result, and full Answer Review immediately.',
+                    'Open Test History from the navigation bar or My Profile to sort attempts by date/score/subject, filter by subject pills, browse pages, and inspect View Result summaries.',
+                ],
+            },
+            {
+                'heading': 'Managing Your Student Profile',
+                'paragraphs': [
+                    'Authenticated students can open My Profile to check account details and submit profile update requests (name, email, phone). Pending requests appear with live status tracking and can be modified or withdrawn before administrator review.',
+                ],
+            },
+            {
+                'heading': 'Direct Support Options',
+                'paragraphs': [
+                    'Use Contact Us for general questions, Report an Issue for technical bugs or broken behavior, and Feedback to share ideas for improving Quizopedia. Logged-in students have their name and email captured automatically.',
+                ],
+            },
+        ],
+    },
+    'privacy_policy': {
+        'breadcrumb': 'Privacy Policy',
+        'title': 'Privacy Policy',
+        'subtitle': 'How Quizopedia collects, processes, protects, and manages personal and academic records across the platform.',
+        'sections': [
+            {
+                'heading': '1. Information Collected by Quizopedia',
+                'points': [
+                    'Account & Identity Data: Student name, email address, phone number, Django user credentials, and profile approval status.',
+                    'Academic Assessment Records: Subject-wise TestAttempt timestamps (start_time, end_time), individual StudentAnswer selections, and computed TestResult records (score, percentage, correct/wrong counts, pass/fail outcomes).',
+                    'Security & Verification Logs: Expiring 6-digit OTP tokens (StudentOTP) used solely for login and password reset verification.',
+                    'Support & Communication Logs: Messages submitted through Contact Us, Report an Issue, and Feedback, including optional administrator replies.',
+                ],
+            },
+            {
+                'heading': '2. How Your Data Is Used',
+                'paragraphs': [
+                    'Data stored in Quizopedia is strictly used to operate the educational testing platform: authenticating authorized users, delivering subject-wise quizzes, grading submitted attempts accurately, displaying personal Test History dashboards, reviewing pending profile updates, and responding to user support inquiries via email.',
+                ],
+            },
+            {
+                'heading': '3. Data Isolation & Role-Based Access Control',
+                'paragraphs': [
+                    'Every student view—including active quiz attempts, completed quiz results, Answer Review, profile updates, and Test History—enforces strict server-side ownership checks. Logged-in students can only view and modify their own data. Administrative dashboards, question banks, approval queues, and contact message management are isolated exclusively to staff accounts.',
+                ],
+            },
+            {
+                'heading': '4. Inquiries Regarding Student Records',
+                'paragraphs': [
+                    'If you notice inaccurate account details or wish to request record corrections, submit an update from My Profile or contact an administrator directly via Contact Us.',
+                ],
+            },
+        ],
+    },
+    'terms_conditions': {
+        'breadcrumb': 'Terms & Conditions',
+        'title': 'Terms & Conditions',
+        'subtitle': 'Platform rules, academic conduct standards, and usage terms governing Quizopedia.',
+        'sections': [
+            {
+                'heading': '1. Authorized Use & Eligibility',
+                'paragraphs': [
+                    'Access to assessments, profile tools, and Test History dashboards is restricted to authorized student accounts approved by Quizopedia administrators. Public visitors may browse the homepage, review documentation pages, and contact administrators without logging in.',
+                ],
+            },
+            {
+                'heading': '2. Academic Integrity & Quiz Rules',
+                'points': [
+                    'Students must complete quizzes independently using their own authenticated account.',
+                    'All questions within an attempt are compulsory and must be answered honestly prior to submission.',
+                    'Once a TestAttempt is submitted and evaluated, answers and scores are permanently locked in TestResult to preserve report card integrity.',
+                    'Users must not attempt to bypass authentication checks, inspect other students’ attempt URLs, or manipulate quiz submissions.',
+                ],
+            },
+            {
+                'heading': '3. Content & Platform Administration',
+                'paragraphs': [
+                    'All curriculum subjects, quiz questions, answer keys, and approval statuses are maintained by authorized administrators. Administrators reserve the right to update question banks, review profile modification requests, and moderate support communications.',
+                ],
+            },
+            {
+                'heading': '4. Reporting Issues & Policy Updates',
+                'paragraphs': [
+                    'If you encounter technical discrepancies, inaccurate quiz options, or platform bugs, please notify the team promptly using Report an Issue or Contact Us. Quizopedia may update these terms as new academic features are introduced.',
+                ],
+            },
+        ],
+    },
+}
+
+
+def info_page(request, page_key):
+    page = _STATIC_INFO_PAGES.get(page_key)
+    if not page:
+        return redirect('home')
+    return render(request, 'reports/info_page.html', {
+        'breadcrumb': page['breadcrumb'],
+        'page_title': page['title'],
+        'page_subtitle': page['subtitle'],
+        'sections': page['sections'],
+        'page_key': page_key,
     })
 
 

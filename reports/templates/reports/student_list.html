@@ -100,15 +100,6 @@
             gap: 10px;
         }
 
-        .count-pill {
-            font-size: 11.5px;
-            font-weight: 700;
-            padding: 2px 8px;
-            border-radius: 10px;
-            background: #ede9fe;
-            color: #4f46e5;
-        }
-
         .table-responsive {
             overflow-x: auto;
         }
@@ -145,22 +136,33 @@
             background-color: #f8fafc;
         }
 
-        .badge {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 12px;
-            font-size: 11.5px;
-            font-weight: 700;
-        }
-
-        .badge-approved {
-            background: #dcfce7;
+        .status-text-approved {
+            font-weight: 600;
             color: #15803d;
         }
 
-        .badge-pending {
-            background: #fef3c7;
+        .status-text-pending {
+            font-weight: 600;
             color: #b45309;
+        }
+
+        .btn-table-action {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 16px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
+            text-decoration: none;
+            background: #4f46e5;
+            color: #ffffff;
+            border: none;
+            transition: background 0.15s;
+        }
+
+        .btn-table-action:hover {
+            background: #4338ca;
         }
 
         .empty-box {
@@ -206,7 +208,6 @@
                 <div class="section-header">
                     <div class="section-title">
                         <span>All Enrolled Students</span>
-                        <span class="count-pill">{{ students|length }} Total</span>
                     </div>
                 </div>
 
@@ -231,13 +232,13 @@
                                 <td>{{ student.phone|default:"—" }}</td>
                                 <td>
                                     {% if student.approval_status == 'pending' %}
-                                        <span class="badge badge-pending">Pending Approval</span>
+                                        <span class="status-text-pending">Pending Approval</span>
                                     {% else %}
-                                        <span class="badge badge-approved">Approved</span>
+                                        <span class="status-text-approved">Approved</span>
                                     {% endif %}
                                 </td>
                                 <td style="text-align: right;">
-                                    <a href="{% url 'student_test_history_detail' student.id %}" style="display: inline-block; text-decoration: none; padding: 6px 12px; font-size: 12.5px; font-weight: 600; border-radius: 6px; background: #eef2ff; color: #4f46e5; border: 1px solid #c7d2fe;">
+                                    <a href="{% url 'student_test_history_detail' student.id %}" class="btn-table-action">
                                         Test History &rarr;
                                     </a>
                                 </td>

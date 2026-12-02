@@ -81,15 +81,6 @@
             gap: 10px;
         }
 
-        .count-pill {
-            font-size: 11.5px;
-            font-weight: 700;
-            padding: 2px 8px;
-            border-radius: 10px;
-            background: #f1f5f9;
-            color: #64748b;
-        }
-
         .table-responsive {
             overflow-x: auto;
         }
@@ -126,14 +117,9 @@
             background-color: #f8fafc;
         }
 
-        .badge-role {
-            background: #ede9fe;
-            color: #4f46e5;
-            padding: 3px 10px;
-            border-radius: 12px;
-            font-size: 11.5px;
-            font-weight: 700;
-            display: inline-block;
+        .role-text {
+            font-weight: 600;
+            color: #334155;
         }
 
         .info-card {
@@ -182,12 +168,10 @@
                 <strong>Administrative Access Policy:</strong> Only designated administrators have access to the Quizopedia Admin Suite and Django Admin. Primary admin account is verified with staff status.
             </div>
 
-            <!-- Administrators Table Card -->
             <div class="section-card">
                 <div class="section-header">
                     <div class="section-title">
                         <span>Active System Administrators</span>
-                        <span class="count-pill">{{ admins|length }} Active</span>
                     </div>
                 </div>
 
@@ -208,8 +192,8 @@
                                 <td><strong>#{{ admin.id }}</strong></td>
                                 <td><strong>{{ admin.name }}</strong></td>
                                 <td>{{ admin.email }}</td>
-                                <td><span class="badge-role">System Administrator</span></td>
-                                <td><span style="color: #16a34a; font-weight: 600; font-size: 13px;">● Active</span></td>
+                                <td><span class="role-text">System Administrator</span></td>
+                                <td><span style="color: #16a34a; font-weight: 600; font-size: 13px;">Active</span></td>
                             </tr>
                             {% empty %}
                             <tr>

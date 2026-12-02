@@ -1,7 +1,7 @@
 from django.contrib import admin
 from .models import (
     Admin, Student, Subject, Question, Option, StudentOTP,
-    PendingProfileUpdate, Contact, TestAttempt, TestResult
+    PendingProfileUpdate, Contact, Feedback, TestAttempt, TestResult
 )
 
 from django.core.mail import send_mail
@@ -126,6 +126,13 @@ class PendingProfileUpdateAdmin(admin.ModelAdmin):
 
 @admin.register(Contact)
 class ContactAdmin(admin.ModelAdmin):
+    list_display = ('id', 'name', 'email', 'subject', 'is_replied', 'submitted_at', 'replied_at')
+    list_filter = ('is_replied', 'submitted_at')
+    search_fields = ('name', 'email', 'subject', 'message')
+
+
+@admin.register(Feedback)
+class FeedbackAdmin(admin.ModelAdmin):
     list_display = ('id', 'name', 'email', 'subject', 'is_replied', 'submitted_at', 'replied_at')
     list_filter = ('is_replied', 'submitted_at')
     search_fields = ('name', 'email', 'subject', 'message')

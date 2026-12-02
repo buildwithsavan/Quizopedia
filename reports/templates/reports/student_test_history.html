@@ -302,20 +302,7 @@
         <main class="admin-main">
             <div class="main-container">
     {% else %}
-        <header class="student-navbar">
-            <a href="{% url 'home' %}" class="brand-link">
-                <div class="brand-icon-box">Q</div>
-                <h1 class="brand-title">Quizopedia</h1>
-            </a>
-
-            <nav class="student-nav-links">
-                <a href="{% url 'home' %}" class="student-nav-link">Home</a>
-                <a href="{% url 'student_test_history' %}" class="student-nav-link active">Test History</a>
-                <a href="{% url 'profile' %}" class="student-nav-link">My Profile</a>
-                <a href="{% url 'contact_us' %}" class="student-nav-link">Contact Us</a>
-                <a href="{% url 'logout' %}" class="btn-student-logout">Log Out</a>
-            </nav>
-        </header>
+        {% include 'reports/includes/site_navbar.html' with active_nav='test_history' %}
 
         <main class="container-xl py-4 flex-grow-1">
     {% endif %}
@@ -483,6 +470,7 @@
                                 </h3>
                             </div>
 
+                            {% if not is_admin_view %}
                             <div class="d-flex align-items-center gap-3 flex-wrap">
                                 <div class="d-flex align-items-center gap-2">
                                     <label for="sortSelect" class="small text-muted fw-bold text-nowrap mb-0">
@@ -511,6 +499,7 @@
                                     {% endfor %}
                                 </div>
                             </div>
+                            {% endif %}
                         </div>
                     </div>
 
@@ -617,7 +606,8 @@
 
                                         <td style="text-align: right;">
                                             <button type="button"
-                                                    class="btn btn-sm btn-outline-primary fw-semibold text-nowrap"
+                                                    class="btn btn-sm fw-semibold text-nowrap"
+                                                    style="{% if is_admin_view %}background: #4f46e5; color: #ffffff; border: none; border-radius: 8px; padding: 8px 16px; font-size: 13.5px;{% else %}border: 1px solid #4f46e5; color: #4f46e5; background: #ffffff;{% endif %}"
                                                     onclick="openResultModal('{{ attempt.id }}')">
                                                 View Result
                                             </button>
@@ -696,6 +686,7 @@
         </main>
     {% else %}
         </main>
+        {% include 'reports/includes/site_footer.html' %}
     {% endif %}
 
     <div class="modal fade" id="viewResultModal" tabindex="-1" aria-labelledby="viewResultModalLabel" aria-hidden="true">

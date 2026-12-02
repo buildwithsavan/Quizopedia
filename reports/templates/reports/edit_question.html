@@ -91,23 +91,37 @@
         }
 
         .btn {
-            display: inline-block;
-            padding: 12px 18px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 9px 16px;
             border: none;
-            border-radius: 7px;
-            font-size: 15px;
+            border-radius: 8px;
+            font-size: 13.5px;
+            font-weight: 600;
             text-decoration: none;
             cursor: pointer;
+            transition: all 0.15s;
         }
 
         .save-btn {
-            background: #2563eb;
-            color: white;
+            background: #4f46e5;
+            color: #ffffff;
+        }
+
+        .save-btn:hover {
+            background: #4338ca;
         }
 
         .cancel-btn {
-            background: #e8edf5;
-            color: #263248;
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .cancel-btn:hover {
+            background: #f8fafc;
+            border-color: #94a3b8;
         }
 
         @media (max-width: 480px) {

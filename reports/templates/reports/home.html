@@ -1,3 +1,4 @@
+{% load static %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -11,6 +12,10 @@
             padding: 0;
         }
 
+        html {
+            scroll-behavior: smooth;
+        }
+
         body {
             font-family: "Segoe UI", Arial, sans-serif;
             background: #f8fafc;
@@ -20,114 +25,26 @@
             flex-direction: column;
         }
 
-        /* Navigation Bar */
-        .navbar {
-            background: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
-            padding: 16px 40px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            position: sticky;
-            top: 0;
-            z-index: 100;
-        }
-
-        .brand {
-            display: flex;
-            align-items: center;
-            gap: 12px;
-            text-decoration: none;
-            color: #111827;
-        }
-
-        .brand-icon {
-            width: 40px;
-            height: 40px;
-            border-radius: 10px;
-            background: linear-gradient(135deg, #4f46e5, #6366f1);
-            color: white;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            font-weight: 700;
-            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.25);
-        }
-
-        .brand-name {
-            font-size: 22px;
-            font-weight: 700;
-            letter-spacing: -0.5px;
-        }
-
-        .nav-links {
-            display: flex;
-            align-items: center;
-            gap: 16px;
-        }
-
-        .nav-link {
-            text-decoration: none;
-            color: #475569;
-            font-weight: 600;
-            font-size: 14px;
-            padding: 8px 12px;
-            border-radius: 6px;
-            transition: color 0.15s, background-color 0.15s;
-        }
-
-        .nav-link:hover {
-            color: #4f46e5;
-            background-color: #f1f5f9;
-        }
-
-        .nav-btn {
-            text-decoration: none;
-            padding: 8px 18px;
-            border-radius: 8px;
-            font-weight: 600;
-            font-size: 14px;
-            background: #4f46e5;
-            color: white;
-            transition: background 0.2s;
-        }
-
-        .nav-btn:hover {
-            background: #4338ca;
-        }
-
         /* Hero Section */
         .hero {
-            background: radial-gradient(circle at top center, #e0e7ff 0%, #f8fafc 60%);
-            padding: 70px 24px 60px;
+            background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+            padding: 72px 24px 64px;
             text-align: center;
+            border-bottom: 1px solid #e2e8f0;
         }
 
         .hero-container {
-            max-width: 800px;
+            max-width: 780px;
             margin: 0 auto;
         }
 
-        .hero-badge {
-            display: inline-block;
-            background: #ede9fe;
-            color: #6366f1;
-            font-size: 13px;
-            font-weight: 700;
-            padding: 6px 14px;
-            border-radius: 20px;
-            margin-bottom: 20px;
-            text-transform: uppercase;
-            letter-spacing: 0.5px;
-        }
-
         .hero h1 {
-            font-size: 44px;
+            font-size: 42px;
             font-weight: 800;
             color: #0f172a;
             line-height: 1.2;
-            margin-bottom: 18px;
+            margin-bottom: 16px;
+            letter-spacing: -0.8px;
         }
 
         .hero h1 span {
@@ -137,24 +54,25 @@
         .hero p {
             font-size: 18px;
             color: #64748b;
-            line-height: 1.6;
-            margin-bottom: 35px;
+            line-height: 1.65;
+            margin-bottom: 32px;
+            max-width: 620px;
+            margin-left: auto;
+            margin-right: auto;
         }
 
-        /* Quick Action Buttons */
         .actions-group {
             display: flex;
-            align-items: center;
+            flex-wrap: wrap;
             justify-content: center;
             gap: 14px;
-            flex-wrap: wrap;
         }
 
         .btn {
             display: inline-flex;
             align-items: center;
             justify-content: center;
-            padding: 13px 26px;
+            padding: 13px 28px;
             border-radius: 10px;
             font-size: 15px;
             font-weight: 600;
@@ -166,7 +84,7 @@
 
         .btn-primary {
             background: linear-gradient(135deg, #4f46e5, #6366f1);
-            color: white;
+            color: #ffffff;
             box-shadow: 0 8px 18px rgba(79, 70, 229, 0.25);
         }
 
@@ -179,7 +97,6 @@
             background: #ffffff;
             color: #1e293b;
             border: 1px solid #cbd5e1;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
         }
 
         .btn-secondary:hover {
@@ -188,38 +105,26 @@
             transform: translateY(-2px);
         }
 
-        .btn-outline {
-            background: transparent;
-            color: #4f46e5;
-            border: 1.5px solid #4f46e5;
-        }
-
-        .btn-outline:hover {
-            background: #ede9fe;
-            transform: translateY(-2px);
-        }
-
-        .nav-btn-logout {
-            background: #ef4444;
-        }
-
-        .nav-btn-logout:hover {
-            background: #dc2626;
-        }
-
-        
-        /* Subjects Section */
-        .subjects-section {
-            max-width: 1100px;
+        /* Shared Section Containers */
+        .page-section {
+            max-width: 1120px;
             margin: 0 auto;
-            padding: 50px 24px 80px;
-            flex: 1;
+            padding: 56px 24px;
             width: 100%;
+        }
+
+        .section-divider {
+            border-top: 1px solid #e2e8f0;
+            background: #ffffff;
+        }
+
+        .section-divider.alt {
+            background: #f8fafc;
         }
 
         .section-header {
             text-align: center;
-            margin-bottom: 40px;
+            margin-bottom: 38px;
         }
 
         .section-header h2 {
@@ -234,9 +139,10 @@
             color: #64748b;
         }
 
+        /* Subjects Grid (No badges, No icons) */
         .subjects-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
             gap: 22px;
         }
 
@@ -245,138 +151,316 @@
             border-radius: 12px;
             padding: 24px;
             border: 1px solid #e2e8f0;
-            box-shadow: none;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            transition: border-color 0.15s;
+            transition: border-color 0.15s, box-shadow 0.15s;
         }
 
         .subject-card:hover {
-            border-color: #cbd5e1;
-        }
-
-        .subject-top {
-            display: flex;
-            align-items: center;
-            gap: 14px;
-            margin-bottom: 16px;
-        }
-
-        .subject-icon {
-            width: 46px;
-            height: 46px;
-            border-radius: 12px;
-            background: #ede9fe;
-            color: #4f46e5;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 20px;
-            font-weight: 700;
+            border-color: #c7d2fe;
+            box-shadow: 0 6px 18px rgba(15, 23, 42, 0.04);
         }
 
         .subject-name {
             font-size: 18px;
             font-weight: 700;
-            color: #1e293b;
+            color: #0f172a;
+            margin-bottom: 10px;
+        }
+
+        .subject-desc {
+            font-size: 13.5px;
+            color: #64748b;
+            line-height: 1.55;
+            margin-bottom: 18px;
         }
 
         .subject-info {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-top: 15px;
-            padding-top: 15px;
+            padding-top: 14px;
             border-top: 1px solid #f1f5f9;
         }
 
-        .question-badge {
-            font-size: 13px;
-            color: #64748b;
-            font-weight: 500;
+        .question-count-text {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: #4f46e5;
         }
 
         .subject-btn {
-            padding: 7px 14px;
             font-size: 13px;
             font-weight: 600;
-            border-radius: 6px;
-            text-decoration: none;
-            background: #f1f5f9;
             color: #4f46e5;
-            transition: background 0.15s, color 0.15s;
+            text-decoration: none;
+            padding: 7px 14px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            background: #ffffff;
+            transition: all 0.15s;
         }
 
         .subject-btn:hover {
-            background: #4f46e5;
-            color: white;
+            background: #eef2ff;
+            border-color: #c7d2fe;
+            color: #4338ca;
         }
 
-        .empty-state {
-            text-align: center;
-            padding: 40px;
-            color: #64748b;
-            background: white;
+        /* How Quizopedia Works - Process Flow Diagram Cards */
+        .process-flow {
+            display: grid;
+            grid-template-columns: 1fr 28px 1fr 28px 1fr 28px 1fr;
+            align-items: stretch;
+            gap: 10px;
+        }
+
+        .process-card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
             border-radius: 12px;
-            border: 1px dashed #cbd5e1;
-            grid-column: 1 / -1;
-        }
-
-        /* Footer */
-        .footer {
-            background: #ffffff;
-            border-top: 1px solid #e2e8f0;
-            padding: 22px 36px;
-            font-size: 13.5px;
-            color: #64748b;
-            margin-top: auto;
-        }
-
-        .footer-container {
-            max-width: 1100px;
-            margin: 0 auto;
+            padding: 22px 20px;
             display: flex;
-            align-items: center;
+            flex-direction: column;
             justify-content: flex-start;
         }
 
-        .footer-left-content {
+        .process-step-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #4f46e5;
+            margin-bottom: 8px;
+        }
+
+        .process-title {
+            font-size: 16.5px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .process-desc {
+            font-size: 13.5px;
+            color: #64748b;
+            line-height: 1.55;
+        }
+
+        .process-connector {
             display: flex;
             align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            font-weight: 700;
+            color: #6366f1;
+            user-select: none;
+        }
+
+        /* Features Section (2x2 Grid, No icons, No badges) */
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 22px;
+        }
+
+        .feature-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 26px 26px;
+            transition: border-color 0.15s;
+        }
+
+        .feature-card:hover {
+            border-color: #c7d2fe;
+        }
+
+        .feature-title {
+            font-size: 17.5px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .feature-desc {
+            font-size: 14px;
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        /* Feedback Split Section (Left: Image, Right: Feedback Form) */
+        .feedback-split {
+            display: grid;
+            grid-template-columns: 1fr 1.05fr;
+            gap: 40px;
+            align-items: center;
+        }
+
+        .feedback-visual {
+            width: 100%;
+        }
+
+        .feedback-visual img {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 14px;
+            border: 1px solid #e2e8f0;
+        }
+
+        .feedback-form-panel {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 30px 32px;
+        }
+
+        .feedback-form-panel h2 {
+            font-size: 26px;
+            font-weight: 700;
+            color: #0f172a;
+            margin-bottom: 8px;
+        }
+
+        .feedback-form-intro {
+            font-size: 14.5px;
+            color: #64748b;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .feedback-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
             gap: 14px;
-            flex-wrap: wrap;
         }
 
-        .footer-admin-link {
-            text-decoration: none;
-            color: #0a0b0b;
+        .feedback-field {
+            margin-bottom: 14px;
+        }
+
+        .feedback-field label {
+            display: block;
             font-size: 13.5px;
-            font-weight: 500;
-            transition: color 0.15s;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 6px;
         }
 
-        .footer-admin-link:hover {
-            color: #4f46e5;
-            text-decoration: underline;
+        .feedback-field input,
+        .feedback-field textarea {
+            width: 100%;
+            padding: 11px 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            font-family: inherit;
+            font-size: 14px;
+            color: #1e293b;
+            background: #ffffff;
         }
 
-        .footer-dot {
-            color: #cbd5e1;
+        .feedback-field input:focus,
+        .feedback-field textarea:focus {
+            outline: none;
+            border-color: #4f46e5;
         }
 
-        .footer-copy {
+        .feedback-field input.readonly-input {
+            background: #f1f5f9;
+            color: #475569;
+            cursor: not-allowed;
+        }
+
+        .feedback-field textarea {
+            min-height: 110px;
+            resize: vertical;
+        }
+
+        .feedback-required {
+            color: #ef4444;
+        }
+
+        .feedback-submit-btn {
+            padding: 12px 24px;
+            background: #4f46e5;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            font-size: 14.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.15s;
+        }
+
+        .feedback-submit-btn:hover {
+            background: #4338ca;
+        }
+
+        .empty-state {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 50px 20px;
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px dashed #cbd5e1;
             color: #64748b;
         }
 
+        .flash-container {
+            max-width: 1120px;
+            width: 100%;
+            margin: 20px auto 0;
+            padding: 0 24px;
+        }
 
-        @media (max-width: 600px) {
-            .navbar {
-                padding: 14px 20px;
+        .flash-item {
+            padding: 12px 18px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .flash-error {
+            background: #fef2f2;
+            color: #991b1b;
+            border: 1px solid #fecaca;
+        }
+
+        .flash-warning {
+            background: #fffbeb;
+            color: #92400e;
+            border: 1px solid #fde68a;
+        }
+
+        .flash-success {
+            background: #f0fdf4;
+            color: #166534;
+            border: 1px solid #bbf7d0;
+        }
+
+        @media (max-width: 920px) {
+            .process-flow {
+                grid-template-columns: 1fr;
+                gap: 8px;
             }
 
+            .process-connector {
+                transform: rotate(90deg);
+                padding: 2px 0;
+            }
+
+            .feedback-split {
+                grid-template-columns: 1fr;
+                gap: 28px;
+            }
+        }
+
+        @media (max-width: 720px) {
             .hero {
-                padding: 45px 16px 40px;
+                padding: 48px 16px 42px;
             }
 
             .hero h1 {
@@ -385,6 +469,15 @@
 
             .hero p {
                 font-size: 16px;
+            }
+
+            .features-grid,
+            .feedback-row {
+                grid-template-columns: 1fr;
+            }
+
+            .feedback-form-panel {
+                padding: 22px 20px;
             }
 
             .actions-group {
@@ -400,30 +493,21 @@
 </head>
 <body>
 
-    <header class="navbar">
-        <a href="{% url 'home' %}" class="brand">
-            <div class="brand-icon">Q</div>
-            <span class="brand-name">Quizopedia</span>
-        </a>
+    {% include 'reports/includes/site_navbar.html' with active_nav='home' %}
 
-        <nav class="nav-links">
-            {% if user.is_authenticated %}
-                {% if not user.is_staff %}
-                    <a href="{% url 'student_test_history' %}" class="nav-link">Test History</a>
-                    <a href="{% url 'profile' %}" class="nav-link">My Profile</a>
-                    <a href="{% url 'contact_us' %}" class="nav-link">Contact Us</a>
-                {% endif %}
-                <a href="{% url 'logout' %}" class="nav-btn nav-btn-logout">Log Out</a>
-            {% else %}
-                <a href="{% url 'contact_us' %}" class="nav-link">Contact Us</a>
-                <a href="{% url 'login' %}" class="nav-btn">Login</a>
-            {% endif %}
-        </nav>
-    </header>
+    {% if messages %}
+        <div class="flash-container">
+            {% for message in messages %}
+                <div class="flash-item {% if message.tags == 'error' %}flash-error{% elif message.tags == 'warning' %}flash-warning{% else %}flash-success{% endif %}">
+                    {{ message }}
+                </div>
+            {% endfor %}
+        </div>
+    {% endif %}
 
+    <!-- Hero Section -->
     <section class="hero">
         <div class="hero-container">
-            <span class="hero-badge">Academic Quiz & Evaluation</span>
             <h1>Welcome to <span>Quizopedia</span></h1>
             <p>
                 Your central hub for testing knowledge, tracking academic progress,
@@ -440,17 +524,7 @@
         </div>
     </section>
 
-    <main class="subjects-section" id="subjects">
-        {% if messages %}
-            <div style="margin-bottom: 24px;">
-                {% for message in messages %}
-                    <div style="padding: 12px 18px; border-radius: 10px; margin-bottom: 10px; font-size: 14px; font-weight: 500; {% if message.tags == 'error' %}background: #fef2f2; color: #991b1b; border: 1px solid #fecaca;{% elif message.tags == 'warning' %}background: #fffbeb; color: #92400e; border: 1px solid #fde68a;{% else %}background: #f0fdf4; color: #166534; border: 1px solid #bbf7d0;{% endif %}">
-                        {{ message }}
-                    </div>
-                {% endfor %}
-            </div>
-        {% endif %}
-
+    <section class="page-section" id="subjects">
         <div class="section-header">
             <h2>Available Subjects</h2>
             <p>Explore the categories and test your knowledge</p>
@@ -460,21 +534,14 @@
             {% for subject in subjects %}
                 <div class="subject-card">
                     <div>
-                        <div class="subject-top">
-                            <div class="subject-icon">
-                                {{ subject.name|first|upper }}
-                            </div>
-                            <h3 class="subject-name">{{ subject.name }}</h3>
-                        </div>
+                        <h3 class="subject-name">{{ subject.name }}</h3>
                         {% if subject.description %}
-                            <p style="font-size: 13.5px; color: #64748b; line-height: 1.5; margin-bottom: 16px;">
-                                {{ subject.description }}
-                            </p>
+                            <p class="subject-desc">{{ subject.description }}</p>
                         {% endif %}
                     </div>
 
                     <div class="subject-info">
-                        <span class="question-badge">
+                        <span class="question-count-text">
                             {{ subject.question_count }} Question{{ subject.question_count|pluralize }}
                         </span>
                         {% if subject.question_count > 0 %}
@@ -506,24 +573,135 @@
                 </div>
             {% endfor %}
         </div>
-    </main>
+    </section>
 
-    <footer class="footer">
-        <div class="footer-container">
-            <div class="footer-left-content">
-                {% if user.is_authenticated and user.is_staff %}
-                    <a href="{% url 'dashboard' %}" class="footer-admin-link">Admin Dashboard</a>
-                {% else %}
-                    <a href="{% url 'admin_login' %}" class="footer-admin-link">Admin Login</a>
-                {% endif %}
-                <span class="footer-dot">&middot;</span>
-                {% if not user.is_authenticated or not user.is_staff %}
-                    <a href="{% url 'contact_us' %}" class="footer-admin-link">Contact Us</a>
-                    <span class="footer-dot">&middot;</span>
-                {% endif %}
-                <span class="footer-copy">&copy; 2026 Quizopedia &middot; Academic Quiz &amp; Student Report System</span>
+    <div class="section-divider">
+        <section class="page-section" id="how-it-works">
+            <div class="section-header">
+                <h2>How Quizopedia Works</h2>
+                <p>Follow four clear steps from selecting your subject to reviewing your complete performance report.</p>
             </div>
-        </div>
-    </footer>
+
+            <div class="process-flow">
+                <div class="process-card">
+                    <div class="process-step-label">Step 1</div>
+                    <h3 class="process-title">Choose Your Subject</h3>
+                    <p class="process-desc">Browse available curriculum subjects and start a quiz tailored to the topic you want to test.</p>
+                </div>
+
+                <div class="process-connector" aria-hidden="true">&rarr;</div>
+
+                <div class="process-card">
+                    <div class="process-step-label">Step 2</div>
+                    <h3 class="process-title">Answer Multiple-Choice Questions</h3>
+                    <p class="process-desc">Read each question carefully and pick the right option while answers are saved automatically.</p>
+                </div>
+
+                <div class="process-connector" aria-hidden="true">&rarr;</div>
+
+                <div class="process-card">
+                    <div class="process-step-label">Step 3</div>
+                    <h3 class="process-title">Submit Your Quiz</h3>
+                    <p class="process-desc">Verify all compulsory questions are answered and submit your attempt for immediate evaluation.</p>
+                </div>
+
+                <div class="process-connector" aria-hidden="true">&rarr;</div>
+
+                <div class="process-card">
+                    <div class="process-step-label">Step 4</div>
+                    <h3 class="process-title">View Your Score &amp; Performance</h3>
+                    <p class="process-desc">Review your final score, percentage, pass status, and full question-by-question breakdown.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="section-divider alt">
+        <section class="page-section" id="features">
+            <div class="section-header">
+                <h2>Why Use Quizopedia?</h2>
+                <p>Built to provide a dependable assessment experience for students and educators.</p>
+            </div>
+
+            <div class="features-grid">
+                <div class="feature-card">
+                    <h3 class="feature-title">Multiple Subjects</h3>
+                    <p class="feature-desc">Practice different subjects across core academic areas with structured, subject-wise question banks.</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3 class="feature-title">Auto Save</h3>
+                    <p class="feature-desc">Save selected answers automatically as you complete each question so your responses stay protected.</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3 class="feature-title">Performance Tracking</h3>
+                    <p class="feature-desc">Monitor quiz performance across every subject with chronological attempt records and trend metrics.</p>
+                </div>
+
+                <div class="feature-card">
+                    <h3 class="feature-title">Instant Results</h3>
+                    <p class="feature-desc">View results immediately after submission with exact scores, percentages, and answer verification.</p>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <div class="section-divider">
+        <section class="page-section" id="feedback">
+            <div class="feedback-split">
+                <div class="feedback-visual">
+                    <img src="{% static 'reports/images/feedback-section.jpg' %}" alt="Quizopedia Student Feedback">
+                </div>
+
+                <div class="feedback-form-panel">
+                    <h2>Share Your Feedback</h2>
+                    <p class="feedback-form-intro">
+                        Have suggestions or thoughts about Quizopedia? Send your feedback directly to our team.
+                    </p>
+
+                    <form method="post" action="{% url 'feedback' %}">
+                        {% csrf_token %}
+                        <input type="hidden" name="next_url" value="/#feedback">
+
+                        <div class="feedback-row">
+                            <div class="feedback-field">
+                                <label for="home_fb_name">Your Name <span class="feedback-required">*</span></label>
+                                {% if user.is_authenticated and not user.is_staff %}
+                                    <input type="text" id="home_fb_name" name="name" value="{{ sender_name }}" readonly class="readonly-input">
+                                {% else %}
+                                    <input type="text" id="home_fb_name" name="name" maxlength="100" required placeholder="Enter your full name">
+                                {% endif %}
+                            </div>
+
+                            <div class="feedback-field">
+                                <label for="home_fb_email">Your Email <span class="feedback-required">*</span></label>
+                                {% if user.is_authenticated and not user.is_staff %}
+                                    <input type="email" id="home_fb_email" name="email" value="{{ sender_email }}" readonly class="readonly-input">
+                                {% else %}
+                                    <input type="email" id="home_fb_email" name="email" maxlength="254" required placeholder="Enter your email address">
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        <div class="feedback-field">
+                            <label for="home_fb_subject">Topic <span class="feedback-required">*</span></label>
+                            <input type="text" id="home_fb_subject" name="subject" maxlength="180" required placeholder="e.g., Quiz experience or feature suggestion">
+                        </div>
+
+                        <div class="feedback-field">
+                            <label for="home_fb_message">Feedback <span class="feedback-required">*</span></label>
+                            <textarea id="home_fb_message" name="message" required placeholder="Write your feedback here..."></textarea>
+                        </div>
+
+                        <button type="submit" class="feedback-submit-btn">Submit Feedback</button>
+                    </form>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    {% include 'reports/includes/site_footer.html' %}
+
 </body>
 </html>
